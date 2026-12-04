@@ -65,7 +65,9 @@ running.
    WebView2 runtime that the window needs. On a PC where it is missing (uncommon on
    Windows 10 and 11), the installer downloads Microsoft's bootstrapper from Microsoft at
    install time. No mailbox exists yet at that point and nothing of yours is sent. The
-   runtime is a Microsoft component with its own update behaviour and privacy terms.
+   runtime is a Microsoft component with its own update behaviour and privacy terms. The
+   offline packages (the portable ZIP and the offline setup with WebView2) carry
+   Microsoft's offline installer instead and download nothing.
 2. **Links you click** in Settings or the update dialog (the project's GitHub pages) open
    in your web browser.
 3. **Remote content in a message you choose to load.** HTML message bodies are shown in

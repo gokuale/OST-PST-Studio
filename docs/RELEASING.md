@@ -70,7 +70,14 @@ executable and both installers, and publishes them on the fork's Releases page:
 | `OST-PST-Studio_<version>_x64_en-US-unsigned.msi` | MSI, unsigned |
 | `OST-PST-Studio_<version>_x64-portable-unsigned.exe` | Portable application, unsigned |
 | `ostpst_<version>_x64-unsigned.exe` | Command-line tool, unsigned |
+| `OST-PST-Studio_<version>_x64-portable-webview2-unsigned.zip` | Portable executable with Microsoft's offline WebView2 installer beside it; `src-tauri/src/webview2.rs` offers it at start-up when the runtime is missing |
+| `OST-PST-Studio_<version>_x64-setup-offline-webview2-unsigned.exe` | NSIS installer with the offline WebView2 installer embedded (`src-tauri/tauri.offline.conf.json`) |
 | `SHA256SUMS.txt` | Checksums of the above |
+
+The WebView2 installer comes from Microsoft's official link
+(`go.microsoft.com/fwlink/?linkid=2124701`) and the run stops unless its Authenticode
+signature is valid and Microsoft's. Microsoft permits redistributing this installer with
+an application.
 
 The release title and the first lines of its notes say the build is unsigned, and the
 notes' code-signing section is left out. No `latest.json` or updater signature is made,

@@ -1,16 +1,37 @@
-# OST/PST Studio 0.1.4
+# OST/PST Studio 0.1.5
+
+Runs on PCs without the WebView2 runtime, offline. Everything from 0.1.4 is included
+(below).
+
+## New
+
+- **Packages that bring WebView2 with them.** OST/PST Studio draws its window with the
+  Microsoft Edge WebView2 Runtime, which almost every Windows 10 and 11 PC has. For the
+  PCs that do not, two more downloads carry Microsoft's official offline installer
+  (signed by Microsoft, about 300 MB):
+  - **portable ZIP with WebView2**: extract and run `OST-PST-Studio.exe`. If the runtime
+    is missing, the program says so at start-up and offers to install it from the
+    installer in the same folder, without internet. Answering no starts the program as
+    before.
+  - **offline setup with WebView2**: installs the runtime during setup when it is
+    missing, without downloading anything.
+
+  The small setup, MSI and portable executable are unchanged; the setup still downloads
+  the runtime from Microsoft only on a PC that lacks it.
+
+## Changes in 0.1.4
 
 A fix for converted and repaired OST files that Outlook would not open without a password,
 and the interface in Italian.
 
-## New
+### New
 
 - **Italian.** The whole interface is available in Italian. It follows the Windows display
   language by default; choose English or Italian under Settings, General, Language.
   Engine messages inside reports (problems found, notes, validation details) stay in
   English.
 
-## Fixed
+### Fixed
 
 - **Outlook asked for a password that does not exist.** An OST's message store carries a
   password field set to -1, which in a PST is read as the checksum of a password. Two
@@ -28,7 +49,7 @@ and the interface in Italian.
 **A PST made from an OST by an earlier version and asking for a password is not fixed by
 updating.** Convert the original OST again with 0.1.4.
 
-## Security
+### Security
 
 - Updated the libraries behind the update check to versions with published fixes:
   `rustls-webpki` 0.103.17, `webpki-root-certs` 1.0.12, `url` 2.5.9, `cookie` 0.18.3
@@ -63,4 +84,5 @@ policy: [Code signing policy](https://github.com/wildbondinteractive/OST-PST-Stu
 ## Requirements
 
 Windows 10 or 11, 64-bit. The WebView2 runtime (included in current Windows; the
-installer fetches it if missing). The command-line tool has no dependencies.
+setup fetches it if missing, and the portable ZIP and offline setup with WebView2 install
+it without internet). The command-line tool has no dependencies.

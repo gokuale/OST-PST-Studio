@@ -9,6 +9,8 @@
 mod jobs;
 pub mod settings;
 pub mod updater;
+#[cfg(windows)]
+pub mod webview2;
 #[cfg(test)]
 mod updater_tests;
 

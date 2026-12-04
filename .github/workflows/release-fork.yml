@@ -6,7 +6,11 @@
 #
 #   1. check the tag against the versions in the manifests
 #   2. test, then build the command-line tool, the desktop executable and both installers
-#   3. publish them on the fork's Releases page, every file named "unsigned"
+#   3. download Microsoft's offline WebView2 runtime installer from its official link and
+#      refuse it unless its Authenticode signature is valid and Microsoft's; build an
+#      offline setup that embeds it and a portable ZIP that carries it beside the
+#      executable (src-tauri/src/webview2.rs offers it when the runtime is missing)
+#   4. publish everything on the fork's Releases page, every file named "unsigned"
 #
 # Nothing here is signed, and nothing claims to be: the file names, the release title
 # and the first lines of the release notes all say so, and the notes' code-signing
@@ -98,6 +102,20 @@ jobs:
       - name: Build the desktop application and installers (unsigned)
         run: npm run tauri build -- --ci
 
+      # Microsoft's x64 standalone ("offline") installer for the Evergreen runtime, from
+      # the link Microsoft publishes on its WebView2 download page.
+      - name: Download and verify the WebView2 offline installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force webview2 | Out-Null
+          $f = "webview2\MicrosoftEdgeWebView2RuntimeInstallerX64.exe"
+          Invoke-WebRequest -Uri "https://go.microsoft.com/fwlink/?linkid=2124701" -OutFile $f
+          $sig = Get-AuthenticodeSignature $f
+          "status=$($sig.Status) signer=$($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne "Valid") { throw "the WebView2 installer's signature is not valid" }
+          if ($sig.SignerCertificate.Subject -notmatch "O=Microsoft Corporation") { throw "the WebView2 installer is not signed by Microsoft" }
+          "size=$((Get-Item $f).Length) version=$((Get-Item $f).VersionInfo.ProductVersion)"
+
       - name: Collect the release files
         shell: pwsh
         run: |
@@ -107,6 +125,23 @@ jobs:
           Copy-Item (Get-ChildItem target\release\bundle\msi\*.msi | Select-Object -First 1).FullName "release\OST-PST-Studio_${v}_x64_en-US-unsigned.msi"
           Copy-Item target\release\ostpst-studio.exe "release\OST-PST-Studio_${v}_x64-portable-unsigned.exe"
           Copy-Item target\release\ostpst.exe "release\ostpst_${v}_x64-unsigned.exe"
+
+          # Portable with WebView2: the executable, Microsoft's offline installer beside it,
+          # and a short note in both languages.
+          $pw = "portable-webview2"
+          New-Item -ItemType Directory -Force $pw | Out-Null
+          Copy-Item target\release\ostpst-studio.exe "$pw\OST-PST-Studio.exe"
+          Copy-Item webview2\MicrosoftEdgeWebView2RuntimeInstallerX64.exe $pw
+          Copy-Item scripts\portable-webview2-readme.txt "$pw\LEGGIMI - README.txt"
+          Compress-Archive -Path "$pw\*" -DestinationPath "release\OST-PST-Studio_${v}_x64-portable-webview2-unsigned.zip"
+
+          # The offline setup: the same application, with the WebView2 installer embedded
+          # and run only when the runtime is missing. The bundler downloads the installer
+          # itself from the same official link.
+          npm run tauri build -- --ci --bundles nsis --config src-tauri/tauri.offline.conf.json
+          if ($LASTEXITCODE -ne 0) { throw "the offline setup did not build" }
+          Copy-Item (Get-ChildItem target\release\bundle\nsis\*.exe | Select-Object -First 1).FullName "release\OST-PST-Studio_${v}_x64-setup-offline-webview2-unsigned.exe"
+
           Push-Location release
           Get-ChildItem -File | ForEach-Object { "$((Get-FileHash $_.Name -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content -Encoding ascii SHA256SUMS.txt
           Get-Content SHA256SUMS.txt

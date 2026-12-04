@@ -45,7 +45,8 @@ Cargo.toml              workspace: crates/ostpst-core, crates/ostpst-cli, src-ta
 crates/ostpst-core      engine. ndb/ltp/convert/repair/export/crypt/cfbf/html are upstream;
                         mailbox/model/jobs/report/validate/amap/cache/ostfix/heapw/exporters/fsutil/props are new
 crates/ostpst-cli       `ostpst` command line (technicians, automation, --json)
-src-tauri               Tauri host: commands (lib.rs), job manager (jobs.rs), settings.rs, updater.rs
+src-tauri               Tauri host: commands (lib.rs), job manager (jobs.rs), settings.rs, updater.rs,
+                        webview2.rs (offers a bundled offline WebView2 installer when the runtime is missing)
                         (+ updater_tests.rs, examples/verify_update_signatures.rs);
                         tauri.release.conf.json adds the sign command for release builds only
 src                     React UI: lib/api.ts mirrors model.rs; pages/*, components/*

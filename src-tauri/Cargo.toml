@@ -25,6 +25,12 @@ semver = "1"
 # artifact format, which this project does not publish.
 tauri-plugin-updater = { version = "2.14", default-features = false, features = ["rustls-tls", "system-proxy"] }
 
+# Detecting a missing WebView2 runtime and offering the bundled offline installer before
+# the window exists (src/webview2.rs). Both are already in the tree through Tauri.
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Globalization", "Win32_UI_WindowsAndMessaging"] }
+
 [dev-dependencies]
 # The integration tests run the real updater plugin against a local HTTP server.
 tauri = { version = "2", features = ["test"] }
