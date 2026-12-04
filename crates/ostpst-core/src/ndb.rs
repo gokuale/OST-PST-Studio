@@ -1258,7 +1258,8 @@ impl Pst {
         Ok(out)
     }
 
-    /// A Unicode 512-byte-page file: the one layout a repair copies block for block.
+    /// A Unicode 512-byte-page file: the one layout a repair copies block for block, when
+    /// it is a PST. An OST in this layout is still converted; see [`crate::convert`].
     ///
     /// An ANSI file also has 512-byte pages and is emphatically not this, every id in it
     /// is half as wide and both its trailers are a different shape, so its blocks can no

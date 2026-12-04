@@ -2,7 +2,11 @@
 // Copyright (c) 2026 pstfree contributors. Modified for OST/PST Studio; see
 // docs/IMPLEMENTATION_STATUS.md for the list of changes.
 
-//! Turn a file a PST cannot hold into one: an Outlook 2013+ OST, or an ANSI PST.
+//! Turn a file a PST cannot hold into one: an OST of any age, or an ANSI PST.
+//!
+//! A pre-2013 OST has a PST's pages and blocks and comes here anyway, because its message
+//! store is an OST's: Exchange's folder ids and a `PidTagPstPassword` of -1, which a
+//! block copy would carry into the PST and Outlook would ask for.
 //!
 //! This is the third thing the payware sells, "OST to PST Converter", and the one
 //! [`repair`](crate::repair) refused, correctly, because it is not a repair. A repair
@@ -481,6 +485,29 @@ pub(crate) enum Hnid {
     Sub(u32),
 }
 
+/// An OST's store without the folder links: its own properties less the OST-only ones,
+/// the password among them. Copied as it was only when even that cannot be read, and then
+/// said, because that copy is the one Outlook will ask a password for.
+fn bare_store(
+    o: &mut Out,
+    pst: &mut Pst,
+    n: &Node,
+    what: &str,
+    lookup: Lookup,
+) -> Result<(u64, u64), String> {
+    match crate::ostfix::bare_store_props(pst, n) {
+        Ok(props) => o.pc_node(pst, &props, n, what),
+        Err(e) => {
+            o.problems.push(format!(
+                "The message store could not be read ({e}) and was copied as it was. It still \
+                 carries the OST's password value, so Outlook will ask for a password that \
+                 does not exist; SCANPST does not clear it."
+            ));
+            o.node(pst, (n.bid_data, n.bid_sub), (n.nid, n.nid), 0, what, lookup)
+        }
+    }
+}
+
 /// Write an OST or an ANSI PST out as a Unicode PST, node by node.
 pub fn convert(
     pst: &mut Pst,
@@ -508,16 +535,18 @@ pub fn convert(
 
     // An OST's store and folders carry Exchange's ids, which a PST reader cannot follow.
     // The roles are resolved once here; see `ostfix` for what gets rewritten and why.
-    // An ANSI PST's store already is a PST's, with a password its owner may have set.
-    let fix = if ansi {
+    // A PST's store already is one, with a password its owner may have set; only an
+    // OST's, whatever its page size or width, is rewritten.
+    let ost = pst.is_ost;
+    let fix = if !ost {
         None
     } else {
         match crate::ostfix::Special::resolve(pst, &keep) {
             Ok(s) => Some(s),
             Err(e) => {
                 o.problems.push(format!(
-                    "The message store was copied as it was, which Outlook will show as \
-                     an empty mailbox until SCANPST has been run over it: {e}"
+                    "The message store's folder links could not be rebuilt, which Outlook \
+                     will show as an empty mailbox until SCANPST has been run over it: {e}"
                 ));
                 None
             }
@@ -538,8 +567,8 @@ pub fn convert(
         // A node whose data will not come out of the OST is left out and named, rather
         // than taking the whole conversion down with it. Its blocks may already be in the
         // output, unreferenced, which costs space and nothing else.
-        // The store of an OST is rebuilt rather than copied; see `pst_store`. An ANSI
-        // PST's store already is one, with a password its owner may have set.
+        // The store of an OST is rebuilt rather than copied; see `ostfix`. A PST's store
+        // already is one, with a password its owner may have set.
         let built = match &fix {
             Some(fix) if n.nid == NID_MESSAGE_STORE => match fix.store_props(pst, n) {
                 Ok(props) => {
@@ -548,19 +577,17 @@ pub fn convert(
                 }
                 Err(e) => {
                     o.problems.push(format!(
-                        "The message store was copied as it was, which Outlook will show as \
-                         an empty mailbox until SCANPST has been run over it: {e}"
+                        "The message store's folder links could not be rebuilt, which Outlook \
+                         will show as an empty mailbox until SCANPST has been run over it: {e}"
                     ));
-                    o.node(
-                        pst,
-                        (n.bid_data, n.bid_sub),
-                        (n.nid, n.nid),
-                        0,
-                        &what,
-                        &lookup,
-                    )
+                    bare_store(&mut o, pst, n, &what, &lookup)
                 }
             },
+            // The roles could not be resolved, but the store is still an OST's and still
+            // carries the OST's password value, so it is cleaned rather than copied.
+            None if ost && n.nid == NID_MESSAGE_STORE => {
+                bare_store(&mut o, pst, n, &what, &lookup)
+            }
             Some(fix) if n.nid_type() == 0x02 => match fix.folder_props(pst, n) {
                 Ok(Some(props)) => {
                     rewritten.push(n.nid);
@@ -690,10 +717,11 @@ pub fn convert(
         missing,
         bytes: eof,
         converted: true,
-        source: if ansi {
-            "an ANSI PST (Outlook 97-2002)"
-        } else {
-            "an Outlook 2013 OST"
+        source: match (ost, ansi, pst.is_small_page()) {
+            (false, _, _) => "an ANSI PST (Outlook 97-2002)",
+            (true, true, _) => "an ANSI OST (Outlook 97-2002)",
+            (true, false, true) => "an Outlook 2003-2010 OST",
+            (true, false, false) => "an Outlook 2013 OST",
         },
         problems: o.problems,
         rewritten,
@@ -916,6 +944,27 @@ mod tests {
             );
         }
         let _ = std::fs::remove_file(out);
+    }
+
+    /// A damaged OST whose folder roles cannot be resolved still gets a store that opens
+    /// without a password. This is the store a failed `Special::resolve` falls back to;
+    /// it used to be the OST's own, -1 and all, and Outlook asked for a password nobody
+    /// had ever set.
+    #[test]
+    fn an_unresolved_ost_store_still_has_no_password() {
+        let src = "../../fixtures/data/example-2013.ost";
+        if !std::path::Path::new(src).exists() {
+            eprintln!("skipping: run tests/fetch-fixtures.ps1");
+            return;
+        }
+        let mut ost = Pst::open(src).unwrap();
+        let store = ost.nodes().into_iter().find(|n| n.nid == 0x21).unwrap();
+        let props = crate::ostfix::bare_store_props(&mut ost, &store).unwrap();
+        assert!(
+            matches!(props.get(&PID_PST_PASSWORD), Some((0x0003, Hnid::Inline(0)))),
+            "the password should be 0"
+        );
+        assert!(!props.contains_key(&0x6615), "the OST's store GUID is gone");
     }
 
     /// Issue #1: the converted store must say where the folders are, and must not ask

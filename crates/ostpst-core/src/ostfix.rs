@@ -125,6 +125,26 @@ pub struct Special {
 /// A property context's records as stored: property type and where the value lives.
 pub(crate) type RawProps = BTreeMap<u16, (u16, Hnid)>;
 
+/// What every store coming out of an OST loses, whether or not its folder links could be
+/// resolved. An OST's store carries `PidTagPstPassword` = -1, which in a PST is the
+/// CRC of a password nobody ever typed: Outlook asks for it and nothing will ever match.
+fn strip_ost_store(props: &mut RawProps) {
+    props.insert(PID_PST_PASSWORD, (0x0003, Hnid::Inline(0)));
+    props.remove(&PID_OST_JUNK_STRING);
+    props.remove(&PID_OST_STORE_LINK);
+    // Exchange's own store GUID has no meaning in a PST, and leaving it in is how a
+    // reader could be led to believe the file is still a cache of that store.
+    props.remove(&PID_OST_STORE_GUID);
+}
+
+/// The store of an OST whose folder roles could not be resolved: its own properties, with
+/// only the OST-specific ones taken out, so the result at least opens without a password.
+pub(crate) fn bare_store_props(pst: &mut Pst, store: &Node) -> Result<RawProps, String> {
+    let (_, mut props) = raw_props(pst, store.bid_data)?;
+    strip_ost_store(&mut props);
+    Ok(props)
+}
+
 /// A property context's records, exactly as stored, keyed by property id.
 pub(crate) fn raw_props(pst: &mut Pst, bid_data: u64) -> Result<(Heap, RawProps), String> {
     let heap = crate::ltp::node_heap(pst, bid_data)?;
@@ -327,12 +347,7 @@ impl Special {
         if props.contains_key(&PID_ITEM_PROC_SEARCH) || self.item_proc.is_some() {
             self.link(&mut props, PID_ITEM_PROC_SEARCH, self.item_proc);
         }
-        props.insert(PID_PST_PASSWORD, (0x0003, Hnid::Inline(0)));
-        props.remove(&PID_OST_JUNK_STRING);
-        props.remove(&PID_OST_STORE_LINK);
-        // Exchange's own store GUID has no meaning in a PST, and leaving it in is how a
-        // reader could be led to believe the file is still a cache of that store.
-        props.remove(&PID_OST_STORE_GUID);
+        strip_ost_store(&mut props);
         self.drop_foreign(&mut props);
 
         let has_name =

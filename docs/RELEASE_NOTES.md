@@ -1,58 +1,26 @@
-# OST/PST Studio 0.1.3
+# OST/PST Studio 0.1.4
 
-Automatic updates, and a round of everyday improvements. Mailbox reading, conversion,
-repair and export are unchanged from 0.1.2.
+A fix for converted and repaired OST files that Outlook would not open without a password.
 
-**Install this version by hand once.** 0.1.2 and earlier cannot update themselves. Run the
-new setup program (or MSI) over your current installation; your settings and history are
-kept. From here on, new versions arrive inside the application.
+## Fixed
 
-## New
+- **Outlook asked for a password that does not exist.** An OST's message store carries a
+  password field set to -1, which in a PST is read as the checksum of a password. Two
+  routes copied that value into the new PST:
+  - a damaged OST whose folder structure could not be fully worked out, where the store
+    was copied as it was instead of being rebuilt;
+  - an OST from Outlook 2003 to 2010 (the older, 512-byte-page format), which was copied
+    block for block with only the file header changed.
 
-- **Software updates.** OST/PST Studio checks the project's GitHub releases for new
-  versions, shows what changed, downloads the update and verifies its signature before
-  installing. Choose under Settings, Software updates:
-  - **Notify me** (default): check once a day and tell you; nothing is downloaded until
-    you choose to.
-  - **Automatic**: also download in the background; the update installs when you close
-    the application, or straight away if you choose "Restart to update".
-  - **Off**: never check on its own; "Check for updates" still works.
-- Updates **never interrupt work**: installing waits while a conversion, repair, export,
-  verification or batch is running.
-- An installation keeps its type: a setup-program install updates with the setup
-  program, an MSI install with the MSI. The portable executable is told about new
-  versions and links to the download page; it never installs anything.
-- **Closing while a job runs** now asks first. If you close anyway, jobs stop at a safe
-  point and remove their unfinished output; original mailboxes are never changed.
+  Both now clear the password field and the other OST-only properties of the store.
+  Every OST, old or new, is converted the same way, so an older OST also gets its folder
+  links re-pointed at the new file. If even the store itself cannot be read, the report
+  now says plainly that Outlook will ask for a password.
 
-## Improved
+**A PST made from an OST by an earlier version and asking for a password is not fixed by
+updating.** Convert the original OST again with 0.1.4.
 
-- **Recent mailboxes** on the dashboard: reopen with one click, see which files have
-  been moved or deleted, remove entries one by one or clear the list.
-- Optional: **reopen last session** at launch, and **return to the last folder** you
-  viewed in a mailbox (Settings, General).
-- "Remember recent mailboxes" (Settings, Privacy) now really stops the list being
-  recorded, and turning it off clears the list. In 0.1.2 the switch was not honoured.
-- **Drag and drop**: the window says what a drop will do before you let go and rejects
-  files that are not mailboxes. Dropping one file on Convert, Export or Repair makes it
-  the source. Dropping several asks whether to open them or add them to a batch.
-- **Keyboard**: F5 refreshes the current view (it used to reload the whole window), Ctrl+F
-  focuses the search box when a mailbox is open, Esc clears the search, and Settings
-  lists all shortcuts.
-- **Settings** is organised into General, Output, Software updates, Privacy and About.
-  Typing in a settings field no longer loses focus after each character.
-- **About** shows the version, how the application was installed, the code-signing
-  publisher, and links to the source, release notes, issue tracker and licences.
-- Job notifications say where the output went, and that a cancelled job removed its
-  unfinished output.
-
-## Privacy
-
-Update checks are the application's only network access of its own. A check asks GitHub
-for one small file; a download fetches the installer from the same release. Neither
-carries anything about your mailboxes, files or use of the application, and there is no
-telemetry. Turn checks off under Settings, Software updates. Details: the
-[privacy policy](https://github.com/wildbondinteractive/OST-PST-Studio/blob/main/docs/PRIVACY_POLICY.md).
+Mailbox reading, export and PST repair are otherwise unchanged from 0.1.3.
 
 ## Code signing policy
 

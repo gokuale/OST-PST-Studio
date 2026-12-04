@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated 2026-10-15. This is the hand-off document: what exists, how it is wired,
+Last updated 2026-12-04. This is the hand-off document: what exists, how it is wired,
 what is verified, and what is next. Pair it with `docs/TEST_RESULTS.md`.
 
 ## Phase 1: architecture and functional foundation (done)
@@ -34,6 +34,7 @@ what is verified, and what is next. Pair it with `docs/TEST_RESULTS.md`.
 |---|---|
 | Valid allocation maps so Outlook does not ask for SCANPST | Done and **confirmed in Outlook**: a repaired PST and a converted OST open directly; the same conversion with maps marked invalid is refused |
 | OST store and folder links re-pointed at the PST (`ostfix.rs`) | Done and **confirmed in Outlook**: folders load, special folders resolve, messages read |
+| No password on a store that came from an OST (0.1.4) | Done: `PidTagPstPassword` (-1 in every OST) is set to 0 on every route out of an OST, including a damaged OST whose folder roles do not resolve (`ostfix::bare_store_props`) and a pre-2013 512-byte-page OST, which now goes through `convert` instead of the block copy. Not yet confirmed in Outlook with a damaged or pre-2013 OST; no public fixture of either exists |
 | Upstream defects addressed | Cancellation, safe writes, TC-based listings, embedded message access, sender fallbacks |
 | Advanced search (text in subject/sender/recipients/body/attachment names; date, size, type, importance, attachments, unread) | Done |
 | Batch processing with concurrency, per-file reports, retry | Done |

@@ -247,7 +247,10 @@ pub fn rebuild(
     // and its blocks are compressed. None of that can be copied across, so it goes the
     // long way round and gets rebuilt a level up, from the data streams rather than the
     // blocks.
-    if !pst.is_small_page() {
+    // A pre-2013 OST has a PST's layout, but its store does not: it carries Exchange's
+    // folder ids and a `PidTagPstPassword` of -1, which a block copy would keep and
+    // Outlook would read as a password nobody knows. So every OST goes the long way too.
+    if !pst.is_small_page() || pst.is_ost {
         return crate::convert::convert(pst, nodes, out, on);
     }
 
@@ -347,13 +350,6 @@ pub fn rebuild(
     let eof = next.div_ceil(BLOCK_ALIGN) * BLOCK_ALIGN;
 
     let mut header = pst.header_bytes()?;
-    // A pre-2013 OST is laid out exactly as a PST is, same pages, same blocks, same
-    // encoding, and only its header says otherwise. Copying it across is the whole of
-    // the conversion in that case, so it is done here rather than refused.
-    if pst.is_ost {
-        put16(&mut header, 8, 0x4D53); // wMagicClient: 'SM'
-        put16(&mut header, 12, 19); // wVerClient to match
-    }
     // Everything the rebuild moved or invalidated. The rest of the header is the original
     // file's and is none of this code's business.
     put64(&mut header, 184, eof); // ibFileEof
