@@ -46,7 +46,7 @@ privacy terms apply to it.
 | @tauri-apps/plugin-opener | 2.7.2 | MIT OR Apache-2.0 | https://github.com/tauri-apps/plugins-workspace |
 | class-variance-authority | 0.7.1 | Apache-2.0 | https://github.com/joe-bell/cva.git |
 | clsx | 2.1.1 | MIT | lukeed/clsx |
-| dompurify | 3.4.17 | (MPL-2.0 OR Apache-2.0) | git://github.com/cure53/DOMPurify.git |
+| dompurify | 3.5.1 | (MPL-2.0 OR Apache-2.0) | git://github.com/cure53/DOMPurify.git |
 | lucide-react | 1.57.0 | ISC | https://github.com/lucide-icons/lucide.git |
 | react | 19.3.1 | MIT | https://github.com/react/react.git |
 | react-dom | 19.3.1 | MIT | https://github.com/react/react.git |

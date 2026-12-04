@@ -33,6 +33,8 @@ updating.** Convert the original OST again with 0.1.4.
 - Updated the libraries behind the update check to versions with published fixes:
   `rustls-webpki` 0.103.17, `webpki-root-certs` 1.0.12, `url` 2.5.9, `cookie` 0.18.3
   (RUSTSEC-2026-0382, -0383, -0592, -0594).
+- Updated DOMPurify, which cleans HTML message bodies before they are shown, to 3.5.1
+  (GHSA-qm7q-q8h9-jg8q, GHSA-hrxw-jjj6-2g2j).
 
 Mailbox reading, export and PST repair are otherwise unchanged from 0.1.3.
 

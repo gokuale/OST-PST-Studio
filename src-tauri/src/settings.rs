@@ -348,7 +348,12 @@ mod tests {
     #[test]
     fn language_defaults_to_system_and_rejects_unknown_values() {
         assert_eq!(Settings::default().language, "system");
-        for (given, kept) in [("it", "it"), ("en", "en"), ("system", "system"), ("fr", "system")] {
+        for (given, kept) in [
+            ("it", "it"),
+            ("en", "en"),
+            ("system", "system"),
+            ("fr", "system"),
+        ] {
             let s = Settings {
                 language: given.into(),
                 ..Settings::default()
