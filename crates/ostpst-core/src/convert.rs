@@ -503,7 +503,14 @@ fn bare_store(
                  carries the OST's password value, so Outlook will ask for a password that \
                  does not exist; SCANPST does not clear it."
             ));
-            o.node(pst, (n.bid_data, n.bid_sub), (n.nid, n.nid), 0, what, lookup)
+            o.node(
+                pst,
+                (n.bid_data, n.bid_sub),
+                (n.nid, n.nid),
+                0,
+                what,
+                lookup,
+            )
         }
     }
 }
@@ -585,9 +592,7 @@ pub fn convert(
             },
             // The roles could not be resolved, but the store is still an OST's and still
             // carries the OST's password value, so it is cleaned rather than copied.
-            None if ost && n.nid == NID_MESSAGE_STORE => {
-                bare_store(&mut o, pst, n, &what, &lookup)
-            }
+            None if ost && n.nid == NID_MESSAGE_STORE => bare_store(&mut o, pst, n, &what, &lookup),
             Some(fix) if n.nid_type() == 0x02 => match fix.folder_props(pst, n) {
                 Ok(Some(props)) => {
                     rewritten.push(n.nid);
@@ -961,7 +966,10 @@ mod tests {
         let store = ost.nodes().into_iter().find(|n| n.nid == 0x21).unwrap();
         let props = crate::ostfix::bare_store_props(&mut ost, &store).unwrap();
         assert!(
-            matches!(props.get(&PID_PST_PASSWORD), Some((0x0003, Hnid::Inline(0)))),
+            matches!(
+                props.get(&PID_PST_PASSWORD),
+                Some((0x0003, Hnid::Inline(0)))
+            ),
             "the password should be 0"
         );
         assert!(!props.contains_key(&0x6615), "the OST's store GUID is gone");
