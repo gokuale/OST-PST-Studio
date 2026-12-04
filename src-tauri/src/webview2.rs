@@ -8,12 +8,15 @@
 //! - the runtime is detected the way Microsoft documents it, by the `pv` value of the
 //!   runtime's EdgeUpdate client key, per machine or per user;
 //! - when it is missing and `MicrosoftEdgeWebView2RuntimeInstallerX64.exe` sits beside the
-//!   executable, a native message box asks before running it, and waits for it;
+//!   executable with a valid Authenticode signature from Microsoft Corporation, a native
+//!   message box asks before running it, and waits for it. A file of that name that is not
+//!   Microsoft's is never offered or run;
 //! - in every other case, including "No" and a failed install, the application starts as
 //!   it always has. This never stops a launch that would otherwise have worked.
 //!
 //! Nothing here touches the network: the installer is the offline one.
 
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
 use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -24,6 +27,9 @@ use winreg::RegKey;
 
 /// The file name Microsoft gives the x64 standalone (offline) installer.
 pub const INSTALLER: &str = "MicrosoftEdgeWebView2RuntimeInstallerX64.exe";
+
+/// Keeps the signature check from flashing a console window.
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// The WebView2 runtime's client id under EdgeUpdate.
 const CLIENT: &str = r"Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
@@ -58,6 +64,36 @@ fn bundled_installer() -> Option<PathBuf> {
     path.is_file().then_some(path)
 }
 
+/// Whether `path` carries a valid Authenticode signature whose signer is Microsoft
+/// Corporation. Asked of Windows' own `Get-AuthenticodeSignature`, from System32 by full
+/// path, with the file passed through the environment rather than the command line.
+/// Anything other than a clear yes is a no.
+fn signed_by_microsoft(path: &Path) -> bool {
+    let Some(root) = std::env::var_os("SystemRoot") else {
+        return false;
+    };
+    let shell = PathBuf::from(root).join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+    let script = "$s = Get-AuthenticodeSignature -LiteralPath $env:OSTPST_WEBVIEW2_INSTALLER; \
+                  \"$($s.Status)|$($s.SignerCertificate.Subject)\"";
+    let Ok(out) = std::process::Command::new(shell)
+        .args(["-NoProfile", "-NonInteractive", "-Command", script])
+        .env("OSTPST_WEBVIEW2_INSTALLER", path)
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+    else {
+        return false;
+    };
+    signature_is_microsofts(&String::from_utf8_lossy(&out.stdout))
+}
+
+/// `Status|Subject` as printed by the check above.
+pub fn signature_is_microsofts(line: &str) -> bool {
+    let Some((status, subject)) = line.trim().split_once('|') else {
+        return false;
+    };
+    status == "Valid" && subject.split(", ").any(|part| part == "O=Microsoft Corporation")
+}
+
 fn italian() -> bool {
     // The primary language id of the Windows display language; 0x10 is Italian.
     unsafe { GetUserDefaultUILanguage() & 0x3ff == 0x10 }
@@ -85,6 +121,9 @@ pub fn ensure() {
     let Some(installer) = bundled_installer() else {
         return;
     };
+    if !signed_by_microsoft(&installer) {
+        return;
+    }
     let it = italian();
     let caption = "OST/PST Studio";
     let ask = if it {
@@ -124,6 +163,18 @@ mod tests {
         assert!(!is_version(""));
         assert!(!is_version("  "));
         assert!(!is_version("0.0.0.0"));
+    }
+
+    #[test]
+    fn only_a_valid_microsoft_signature_passes() {
+        let ms = "Valid|CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US";
+        assert!(signature_is_microsofts(ms));
+        assert!(signature_is_microsofts(&format!("{ms}\r\n")));
+        assert!(!signature_is_microsofts(&ms.replace("Valid", "HashMismatch")));
+        assert!(!signature_is_microsofts("NotSigned|"));
+        assert!(!signature_is_microsofts("Valid|CN=Evil, O=Microsoft Corporation Fake, C=US"));
+        assert!(!signature_is_microsofts("Valid|CN=Microsoft Corporation, O=Evil Ltd"));
+        assert!(!signature_is_microsofts(""));
     }
 
     /// The CI runners have the runtime, so detection must find it there. A false "missing"
