@@ -11,6 +11,7 @@ import { MessageList, type ListState } from "@/components/explorer/MessageList";
 import { MessagePreview, PropertyTable } from "@/components/explorer/MessagePreview";
 import { pickMailboxFiles } from "@/components/layout/Sidebar";
 import { FileHealthDialog } from "@/components/explorer/FileHealthDialog";
+import { t, tc } from "@/lib/i18n";
 
 function usePaneWidth(key: string, initial: number, min: number, max: number) {
   const [w, setW] = useState(() => Number(localStorage.getItem(key)) || initial);
@@ -80,7 +81,7 @@ export function Explorer() {
         setUnreadable(page.unreadable);
         setItems((prev) => (replace ? page.items : [...prev, ...page.items]));
       } catch (e) {
-        toast({ tone: "danger", title: "Could not list the folder", detail: errorMessage(e) });
+        toast({ tone: "danger", title: t("Could not list the folder"), detail: errorMessage(e) });
       } finally {
         if (seq === reqSeq.current) setLoading(false);
       }
@@ -126,8 +127,8 @@ export function Explorer() {
   useEffect(() => {
     if (!mb || selectedFolder == null) return;
     const path = mb.info.path;
-    const t = setTimeout(() => void api.rememberFolder(path, selectedFolder).catch(() => {}), 800);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => void api.rememberFolder(path, selectedFolder).catch(() => {}), 800);
+    return () => clearTimeout(timer);
   }, [mb, selectedFolder]);
 
   useEffect(() => {
@@ -150,7 +151,7 @@ export function Explorer() {
       setSearchResult(r);
       setSelected([]);
     } catch (e) {
-      toast({ tone: "danger", title: "Search failed", detail: errorMessage(e) });
+      toast({ tone: "danger", title: t("Search failed"), detail: errorMessage(e) });
     } finally {
       setSearching(null);
     }
@@ -185,18 +186,18 @@ export function Explorer() {
 
   const extractSelected = async () => {
     if (!mb || selected.length === 0) return;
-    const dir = await openDialog({ directory: true, title: "Extract attachments to" });
+    const dir = await openDialog({ directory: true, title: t("Extract attachments to") });
     if (!dir || Array.isArray(dir)) return;
     try {
       const r = await api.extractAttachments(mb.id, selected, dir);
       toast({
         tone: r.failed.length ? "warning" : "success",
-        title: `${r.written.length} attachment(s) extracted`,
-        detail: [r.skippedEmbedded ? `${r.skippedEmbedded} embedded message(s) skipped` : "", ...r.failed].filter(Boolean).join("\n") || dir,
+        title: t("{n} attachment(s) extracted", { n: r.written.length }),
+        detail: [r.skippedEmbedded ? t("{n} embedded message(s) skipped", { n: r.skippedEmbedded }) : "", ...r.failed].filter(Boolean).join("\n") || dir,
       });
       if (r.written.length) void revealItemInDir(r.written[0].path);
     } catch (e) {
-      toast({ tone: "danger", title: "Extraction failed", detail: errorMessage(e) });
+      toast({ tone: "danger", title: t("Extraction failed"), detail: errorMessage(e) });
     }
   };
 
@@ -216,8 +217,8 @@ export function Explorer() {
       <div className="flex h-full flex-col">
         <EmptyState
           icon={<Mail size={24} />}
-          title="Open a mailbox to explore it"
-          description="Browse folders, read messages, inspect attachments and raw MAPI properties, and search across the whole file. Drop a .pst or .ost anywhere in this window, or pick one."
+          title={t("Open a mailbox to explore it")}
+          description={t("Browse folders, read messages, inspect attachments and raw MAPI properties, and search across the whole file. Drop a .pst or .ost anywhere in this window, or pick one.")}
           action={
             <div className="flex items-center gap-2">
               <Button
@@ -227,12 +228,12 @@ export function Explorer() {
                     try {
                       await openMailbox(f);
                     } catch (e) {
-                      toast({ tone: "danger", title: "Could not open the file", detail: errorMessage(e) });
+                      toast({ tone: "danger", title: t("Could not open the file"), detail: errorMessage(e) });
                     }
                   }
                 }}
               >
-                Open file
+                {t("Open file")}
               </Button>
               <span className="text-xs text-fg-subtle">
                 <Kbd>Ctrl</Kbd> + <Kbd>O</Kbd>
@@ -252,7 +253,7 @@ export function Explorer() {
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-[13px] font-semibold" title={info.path}>{info.fileName}</span>
           <Badge tone="neutral">{info.isOst ? "OST" : "PST"}{info.format === "ansi" ? " · ANSI" : info.format === "unicode4k" ? " · 4K" : ""}</Badge>
-          <button onClick={() => setHealthOpen(true)} className="inline-flex" title="File health and diagnostics">
+          <button onClick={() => setHealthOpen(true)} className="inline-flex" title={t("File health and diagnostics")}>
             <Badge tone={healthTone[info.health]} className="cursor-pointer">{healthLabel[info.health]}{info.problemCount ? ` · ${info.problemCount}` : ""}</Badge>
           </button>
           <span className="hidden text-xs text-fg-subtle xl:inline">{pluralize(info.messageCount, "message")} · {pluralize(info.folderCount, "folder")} · {humanBytes(info.sizeBytes)}</span>
@@ -270,7 +271,7 @@ export function Explorer() {
             <Input
               ref={searchRef}
               className="h-8 w-64 pl-8 pr-7"
-              placeholder="Search mailbox…"
+              placeholder={t("Search mailbox…")}
               value={search.text}
               onChange={(e) => setSearch({ ...search, text: e.target.value })}
               onKeyDown={(e) => {
@@ -279,16 +280,16 @@ export function Explorer() {
                   clearSearch();
                 }
               }}
-              aria-label="Search this mailbox (Ctrl+F)"
+              aria-label={t("Search this mailbox (Ctrl+F)")}
             />
             {(search.text || searchResult) && (
-              <button type="button" className="absolute right-2 top-2 text-fg-subtle hover:text-fg" onClick={clearSearch} aria-label="Clear search">
+              <button type="button" className="absolute right-2 top-2 text-fg-subtle hover:text-fg" onClick={clearSearch} aria-label={t("Clear search")}>
                 <X size={13} />
               </button>
             )}
           </div>
-          <Tooltip content="Search filters">
-            <Button type="button" variant={showFilters ? "subtle" : "ghost"} size="icon" onClick={() => setShowFilters((v) => !v)} aria-label="Filters">
+          <Tooltip content={t("Search filters")}>
+            <Button type="button" variant={showFilters ? "subtle" : "ghost"} size="icon" onClick={() => setShowFilters((v) => !v)} aria-label={t("Filters")}>
               <SlidersHorizontal size={15} />
             </Button>
           </Tooltip>
@@ -297,18 +298,18 @@ export function Explorer() {
           </Button>
         </form>
         <div className="mx-1 h-6 w-px bg-border" />
-        <Tooltip content={info.isOst ? "Convert this OST to a PST" : "Repair this PST to a new file"}>
+        <Tooltip content={info.isOst ? t("Convert this OST to a PST") : t("Repair this PST to a new file")}>
           <Button size="sm" onClick={goConvert}>
-            <ArrowRightLeft size={14} /> {info.isOst ? "Convert" : "Repair"}
+            <ArrowRightLeft size={14} /> {info.isOst ? t("Convert") : t("Repair")}
           </Button>
         </Tooltip>
-        <Tooltip content="Export folders or selected messages">
+        <Tooltip content={t("Export folders or selected messages")}>
           <Button size="sm" onClick={goExport}>
-            <FolderOutput size={14} /> Export
+            <FolderOutput size={14} /> {t("Export")}
           </Button>
         </Tooltip>
-        <Tooltip content="File health and diagnostics">
-          <Button size="icon" variant="ghost" onClick={() => setHealthOpen(true)} aria-label="File details">
+        <Tooltip content={t("File health and diagnostics")}>
+          <Button size="icon" variant="ghost" onClick={() => setHealthOpen(true)} aria-label={t("File details")}>
             <Info size={15} />
           </Button>
         </Tooltip>
@@ -328,19 +329,19 @@ export function Explorer() {
         <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border bg-accent-soft px-3 text-xs">
           <Search size={13} className="text-accent" />
           <span>
-            {searchResult.hits.length.toLocaleString()} hit(s) in {searchResult.scanned.toLocaleString()} message(s) · {searchResult.elapsedMs} ms
-            {searchResult.truncated && " · stopped at the result limit"}
-            {searchResult.cancelled && " · cancelled"}
+            {t("{hits} hit(s) in {scanned} message(s)", { hits: searchResult.hits.length.toLocaleString(), scanned: searchResult.scanned.toLocaleString() })} · {searchResult.elapsedMs} ms
+            {searchResult.truncated && " · " + t("stopped at the result limit")}
+            {searchResult.cancelled && " · " + t("cancelled")}
           </span>
           <div className="flex-1" />
-          <Button size="sm" variant="ghost" onClick={clearSearch}>Back to folder</Button>
+          <Button size="sm" variant="ghost" onClick={clearSearch}>{t("Back to folder")}</Button>
         </div>
       )}
       {searching && (
         <div className="flex h-8 shrink-0 items-center gap-2 border-b border-border bg-surface-2 px-3 text-xs text-fg-muted">
           <RefreshCw size={13} className="animate-spin" />
-          Searching {searching.done.toLocaleString()} of {searching.total.toLocaleString()}…
-          <Button size="sm" variant="ghost" onClick={() => void api.cancelSearch(mb.id)}>Cancel</Button>
+          {t("Searching {done} of {total}…", { done: searching.done.toLocaleString(), total: searching.total.toLocaleString() })}
+          <Button size="sm" variant="ghost" onClick={() => void api.cancelSearch(mb.id)}>{t("Cancel")}</Button>
         </div>
       )}
 
@@ -348,7 +349,7 @@ export function Explorer() {
       <div className="flex min-h-0 flex-1">
         <div className="flex shrink-0 flex-col border-r border-border bg-bg-subtle" style={{ width: left.w }}>
           <div className="flex h-8 shrink-0 items-center gap-1 border-b border-border px-2">
-            <Input className="h-6 text-xs" placeholder="Filter folders" value={folderFilter} onChange={(e) => setFolderFilter(e.target.value)} aria-label="Filter folders" />
+            <Input className="h-6 text-xs" placeholder={t("Filter folders")} value={folderFilter} onChange={(e) => setFolderFilter(e.target.value)} aria-label={t("Filter folders")} />
           </div>
           <div className="min-h-0 flex-1 overflow-auto px-1">
             <FolderTree folders={folders} selected={selectedFolder} onSelect={setSelectedFolder} filter={folderFilter} />
@@ -371,8 +372,8 @@ export function Explorer() {
                   onLoadMore={() => !searchResult && items.length < total && void loadPage(items.length, list.sort, list.descending, false)}
                   hasMore={!searchResult && items.length < total}
                   unreadable={unreadable}
-                  emptyTitle={searchResult ? "No matches" : folder ? `${folder.name} is empty` : "Select a folder"}
-                  emptyDescription={searchResult ? "Nothing matched the search. Try fewer filters, or search the body as well." : undefined}
+                  emptyTitle={searchResult ? t("No matches") : folder ? t("{name} is empty", { name: folder.name }) : t("Select a folder")}
+                  emptyDescription={searchResult ? t("Nothing matched the search. Try fewer filters, or search the body as well.") : undefined}
                   matchedOf={matchedOf}
                 />
               </div>
@@ -392,13 +393,13 @@ export function Explorer() {
                   try {
                     setPropsOf(await api.getMessage(mb.id, selected[0]));
                   } catch (e) {
-                    toast({ tone: "danger", title: "Could not read the message", detail: errorMessage(e) });
+                    toast({ tone: "danger", title: t("Could not read the message"), detail: errorMessage(e) });
                   }
                 }}
               >
                 <Braces size={14} /> Raw properties
               </ContextMenuItem>
-              <ContextMenuItem onSelect={() => setSelected(sortedSearch.map((m) => m.nid))}>Select all</ContextMenuItem>
+              <ContextMenuItem onSelect={() => setSelected(sortedSearch.map((m) => m.nid))}>{t("Select all")}</ContextMenuItem>
             </ContextMenuContent>
           </ContextMenu>
         </div>
@@ -408,12 +409,12 @@ export function Explorer() {
           {selected.length > 1 ? (
             <EmptyState
               icon={<Mail size={22} />}
-              title={`${selected.length.toLocaleString()} messages selected`}
-              description="Export them, or extract every attachment they carry."
+              title={t("{n} messages selected", { n: selected.length.toLocaleString() })}
+              description={t("Export them, or extract every attachment they carry.")}
               action={
                 <div className="flex gap-2">
-                  <Button variant="primary" onClick={goExport}><FolderOutput size={14} /> Export selected</Button>
-                  <Button onClick={extractSelected}><FolderDown size={14} /> Extract attachments</Button>
+                  <Button variant="primary" onClick={goExport}><FolderOutput size={14} /> {t("Export selected")}</Button>
+                  <Button onClick={extractSelected}><FolderDown size={14} /> {t("Extract attachments")}</Button>
                 </div>
               }
             />
@@ -426,7 +427,7 @@ export function Explorer() {
       <FileHealthDialog open={healthOpen} onOpenChange={setHealthOpen} mailbox={mb} />
       <Dialog open={!!propsOf} onOpenChange={(o) => !o && setPropsOf(null)}>
         {propsOf && (
-          <DialogContent title={propsOf.summary.subject} description="Every MAPI property on this item, as stored" wide className="h-[80vh]">
+          <DialogContent title={propsOf.summary.subject} description={t("Every MAPI property on this item, as stored")} wide className="h-[80vh]">
             <div className="h-full">
               <PropertyTable properties={propsOf.properties} nid={propsOf.summary.nid} />
             </div>
@@ -471,80 +472,80 @@ function SearchFilters({ query, onChange, onRun, onRunHere, folderName }: { quer
     <div className="shrink-0 border-b border-border bg-surface-2 px-3 py-2">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
         <div className="col-span-2 flex flex-col gap-1">
-          <span className="text-xs font-medium text-fg-muted">Search in</span>
+          <span className="text-xs font-medium text-fg-muted">{t("Search in")}</span>
           <div className="flex flex-wrap gap-x-3 gap-y-1">
             {fields.map(([k, label]) => (
               <label key={k} className="flex items-center gap-1.5 text-xs">
-                <Checkbox checked={query[k] as boolean} onCheckedChange={(v) => set({ [k]: v } as Partial<SearchQuery>)} /> {label}
+                <Checkbox checked={query[k] as boolean} onCheckedChange={(v) => set({ [k]: v } as Partial<SearchQuery>)} /> {t(label)}
               </label>
             ))}
           </div>
         </div>
-        <Field label="From date">
+        <Field label={t("From date")}>
           <Input type="date" value={toDate(query.dateFromMs)} onChange={(e) => set({ dateFromMs: fromDate(e.target.value, false) })} />
         </Field>
-        <Field label="To date">
+        <Field label={t("To date")}>
           <Input type="date" value={toDate(query.dateToMs)} onChange={(e) => set({ dateToMs: fromDate(e.target.value, true) })} />
         </Field>
-        <Field label="Attachments">
+        <Field label={t("Attachments")}>
           <Select
             value={query.hasAttachments == null ? "any" : query.hasAttachments ? "yes" : "no"}
             onValueChange={(v) => set({ hasAttachments: v === "any" ? null : v === "yes" })}
-            options={[{ value: "any", label: "Any" }, { value: "yes", label: "With attachments" }, { value: "no", label: "Without attachments" }]}
+            options={[{ value: "any", label: t("Any") }, { value: "yes", label: t("With attachments") }, { value: "no", label: t("Without attachments") }]}
           />
         </Field>
-        <Field label="Item type">
+        <Field label={t("Item type")}>
           <Select
             value={query.itemTypes[0] ?? "any"}
             onValueChange={(v) => set({ itemTypes: v === "any" ? [] : [v as SearchQuery["itemTypes"][number]] })}
             options={[
-              { value: "any", label: "Any" }, { value: "mail", label: "Mail" }, { value: "appointment", label: "Appointments" }, { value: "contact", label: "Contacts" },
-              { value: "task", label: "Tasks" }, { value: "note", label: "Notes" }, { value: "meetingRequest", label: "Meeting requests" },
+              { value: "any", label: t("Any") }, { value: "mail", label: t("Mail") }, { value: "appointment", label: t("Appointments") }, { value: "contact", label: t("Contacts") },
+              { value: "task", label: t("Tasks") }, { value: "note", label: tc("item", "Notes") }, { value: "meetingRequest", label: t("Meeting requests") },
             ]}
           />
         </Field>
-        <Field label="Attachment name contains">
+        <Field label={t("Attachment name contains")}>
           <Input value={query.attachmentName ?? ""} onChange={(e) => set({ attachmentName: e.target.value || null })} placeholder="invoice.pdf" />
         </Field>
-        <Field label="Importance">
+        <Field label={t("Importance")}>
           <Select
             value={query.importance == null ? "any" : String(query.importance)}
             onValueChange={(v) => set({ importance: v === "any" ? null : Number(v) })}
-            options={[{ value: "any", label: "Any" }, { value: "2", label: "High" }, { value: "1", label: "Normal" }, { value: "0", label: "Low" }]}
+            options={[{ value: "any", label: t("Any") }, { value: "2", label: t("High") }, { value: "1", label: t("Normal") }, { value: "0", label: t("Low") }]}
           />
         </Field>
-        <Field label="Min size (KB)">
+        <Field label={t("Min size (KB)")}>
           <Input type="number" min={0} value={query.minSize ? query.minSize / 1024 : ""} onChange={(e) => set({ minSize: e.target.value ? Number(e.target.value) * 1024 : null })} />
         </Field>
-        <Field label="Max size (KB)">
+        <Field label={t("Max size (KB)")}>
           <Input type="number" min={0} value={query.maxSize ? query.maxSize / 1024 : ""} onChange={(e) => set({ maxSize: e.target.value ? Number(e.target.value) * 1024 : null })} />
         </Field>
         <div className="flex items-end gap-2">
           <label className="flex h-8 items-center gap-1.5 text-xs">
-            <Checkbox checked={query.unreadOnly} onCheckedChange={(v) => set({ unreadOnly: v })} /> Unread only
+            <Checkbox checked={query.unreadOnly} onCheckedChange={(v) => set({ unreadOnly: v })} /> {t("Unread only")}
           </label>
         </div>
         <div className="col-span-2 flex items-end justify-end gap-2">
-          <Button size="sm" onClick={onRunHere} disabled={!folderName}>Search in {folderName ?? "folder"}</Button>
-          <Button size="sm" variant="primary" onClick={onRun}>Search whole mailbox</Button>
+          <Button size="sm" onClick={onRunHere} disabled={!folderName}>{t("Search in {name}", { name: folderName ?? t("folder") })}</Button>
+          <Button size="sm" variant="primary" onClick={onRun}>{t("Search whole mailbox")}</Button>
         </div>
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-border pt-2 text-xs">
-        <span className="text-fg-subtle">Presets</span>
-        {presets.length === 0 && <span className="text-fg-subtle">none saved yet</span>}
+        <span className="text-fg-subtle">{t("Presets")}</span>
+        {presets.length === 0 && <span className="text-fg-subtle">{t("none saved yet")}</span>}
         {presets.map((p) => (
           <span key={p.name} className="flex items-center overflow-hidden rounded-md border border-border">
-            <button className="px-2 py-0.5 hover:bg-surface-3" onClick={() => onChange({ ...p.query, folder: query.folder })} title="Load this preset">
+            <button className="px-2 py-0.5 hover:bg-surface-3" onClick={() => onChange({ ...p.query, folder: query.folder })} title={t("Load this preset")}>
               {p.name}
             </button>
-            <button className="border-l border-border px-1.5 py-0.5 text-fg-subtle hover:bg-surface-3 hover:text-danger" onClick={() => savePresets(presets.filter((x) => x.name !== p.name))} aria-label={`Delete preset ${p.name}`}>
+            <button className="border-l border-border px-1.5 py-0.5 text-fg-subtle hover:bg-surface-3 hover:text-danger" onClick={() => savePresets(presets.filter((x) => x.name !== p.name))} aria-label={t("Delete preset {name}", { name: p.name })}>
               <X size={11} />
             </button>
           </span>
         ))}
         <div className="ml-auto flex items-center gap-1">
-          <Input className="h-6 w-40 text-xs" placeholder="Save current as…" value={presetName} onChange={(e) => setPresetName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && savePreset()} />
-          <Button size="sm" variant="ghost" onClick={savePreset} disabled={!presetName.trim()}>Save</Button>
+          <Input className="h-6 w-40 text-xs" placeholder={t("Save current as…")} value={presetName} onChange={(e) => setPresetName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && savePreset()} />
+          <Button size="sm" variant="ghost" onClick={savePreset} disabled={!presetName.trim()}>{t("Save")}</Button>
         </div>
       </div>
     </div>

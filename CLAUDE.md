@@ -23,7 +23,12 @@ browsing and export. Rust engine (forked from pstfree, MIT) + Tauri 2 + React/Ty
   `docs/AZURE_CODE_SIGNING.md`). No signing secret, key or certificate ever enters the
   repository; the environment holds identifiers only. Local builds are unsigned and
   must never be described as signed. Bump the version in `Cargo.toml`, `package.json`
-  and `src-tauri/tauri.conf.json` together before tagging `v<version>`.
+  and `src-tauri/tauri.conf.json` together before tagging `v<version>`. On a fork,
+  release.yml is skipped and `.github/workflows/release-fork.yml` publishes the same tag
+  unsigned, with "unsigned" in every file name, the title and the notes; it never
+  produces updater artifacts.
+- Interface text goes through `t()` from `src/lib/i18n.ts` (English text is the key);
+  add the Italian to `src/lib/i18n.it.ts` in the same change.
 - Updates (`docs/UPDATER.md`): installed copies read `releases/latest/download/latest.json`;
   publishing a draft release is what ships an update. Never edit assets of a published
   release. Never change the identifier or productName. Installs are refused while

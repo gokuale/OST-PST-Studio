@@ -4,9 +4,10 @@ import { AlertTriangle, CheckCircle2, FileSearch, FolderOpen, HardDrive } from "
 import { api, type PathInfo, type ProbeResult } from "@/lib/api";
 import { cn, humanBytes } from "@/lib/utils";
 import { Button, Field, Input, Spinner } from "@/components/ui";
+import { t } from "@/lib/i18n";
 
 /// A source file field with a browse button and a live probe of what the file is.
-export function SourceField({ value, onChange, probe, onProbe, accept = ["pst", "ost"], label = "Source file" }: {
+export function SourceField({ value, onChange, probe, onProbe, accept = ["pst", "ost"], label }: {
   value: string;
   onChange: (v: string) => void;
   probe: ProbeResult | null;
@@ -22,37 +23,37 @@ export function SourceField({ value, onChange, probe, onProbe, accept = ["pst", 
     }
     let live = true;
     setBusy(true);
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       api.probeFile(value).then((p) => live && onProbe(p)).catch(() => live && onProbe(null)).finally(() => live && setBusy(false));
     }, 250);
     return () => {
       live = false;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
   const browse = async () => {
-    const picked = await open({ multiple: false, filters: [{ name: "Outlook data files", extensions: accept }, { name: "All files", extensions: ["*"] }] });
+    const picked = await open({ multiple: false, filters: [{ name: t("Outlook data files"), extensions: accept }, { name: t("All files"), extensions: ["*"] }] });
     if (typeof picked === "string") onChange(picked);
   };
   return (
-    <Field label={label}>
+    <Field label={label ?? t("Source file")}>
       <div className="flex gap-2">
-        <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder="C:\path\to\mailbox.ost" spellCheck={false} />
-        <Button onClick={browse}><FolderOpen size={14} /> Browse</Button>
+        <Input value={value} onChange={(e) => onChange(e.target.value)} placeholder={t("C:\\path\\to\\mailbox.ost")} spellCheck={false} />
+        <Button onClick={browse}><FolderOpen size={14} /> {t("Browse")}</Button>
       </div>
       <div className="min-h-[18px] text-xs">
-        {busy && <span className="flex items-center gap-1 text-fg-subtle"><Spinner size={11} /> Checking…</span>}
+        {busy && <span className="flex items-center gap-1 text-fg-subtle"><Spinner size={11} /> {t("Checking…")}</span>}
         {!busy && probe && probe.exists && probe.isPstOrOst && (
           <span className="flex items-center gap-1 text-success">
             <CheckCircle2 size={12} />
-            {probe.isOst ? "OST" : "PST"}, {probe.format === "ansi" ? "ANSI (Outlook 97-2002)" : probe.format === "unicode4k" ? "Outlook 2013+ 4K layout" : "Unicode"}, {humanBytes(probe.sizeBytes)}
-            {probe.warnings.length > 0 && <span className="text-warning"> · {probe.warnings.length} header warning(s)</span>}
+            {probe.isOst ? "OST" : "PST"}, {probe.format === "ansi" ? "ANSI (Outlook 97-2002)" : probe.format === "unicode4k" ? t("Outlook 2013+ 4K layout") : "Unicode"}, {humanBytes(probe.sizeBytes)}
+            {probe.warnings.length > 0 && <span className="text-warning"> · {t("{n} header warning(s)", { n: probe.warnings.length })}</span>}
           </span>
         )}
         {!busy && probe && (!probe.exists || !probe.isPstOrOst) && (
-          <span className="flex items-center gap-1 text-danger"><AlertTriangle size={12} /> {probe.error ?? "Not a PST or OST file"}</span>
+          <span className="flex items-center gap-1 text-danger"><AlertTriangle size={12} /> {probe.error ?? t("Not a PST or OST file")}</span>
         )}
       </div>
     </Field>
@@ -75,10 +76,10 @@ export function OutputField({ value, onChange, kind, extension, label, hint }: {
       return;
     }
     let live = true;
-    const t = setTimeout(() => api.pathInfo(value).then((i) => live && setInfo(i)).catch(() => live && setInfo(null)), 250);
+    const timer = setTimeout(() => api.pathInfo(value).then((i) => live && setInfo(i)).catch(() => live && setInfo(null)), 250);
     return () => {
       live = false;
-      clearTimeout(t);
+      clearTimeout(timer);
     };
   }, [value]);
   const browse = async () => {
@@ -91,17 +92,17 @@ export function OutputField({ value, onChange, kind, extension, label, hint }: {
     }
   };
   return (
-    <Field label={label ?? (kind === "dir" ? "Output folder" : "Output file")} hint={hint}>
+    <Field label={label ?? (kind === "dir" ? t("Output folder") : t("Output file"))} hint={hint}>
       <div className="flex gap-2">
         <Input value={value} onChange={(e) => onChange(e.target.value)} spellCheck={false} placeholder={kind === "dir" ? "C:\\exports\\mailbox" : "C:\\converted\\mailbox.pst"} />
-        <Button onClick={browse}><FileSearch size={14} /> Choose</Button>
+        <Button onClick={browse}><FileSearch size={14} /> {t("Choose")}</Button>
       </div>
       <div className="min-h-[18px] text-xs">
         {info && (
           <span className={cn("flex items-center gap-1", info.exists && kind === "file" ? "text-warning" : "text-fg-subtle")}>
-            {info.exists && kind === "file" && <><AlertTriangle size={12} /> A file with this name already exists; the collision setting decides what happens.</>}
-            {info.exists && kind === "dir" && info.isEmptyDir === false && <><AlertTriangle size={12} className="text-warning" /> The folder is not empty; new files are written beside what is there.</>}
-            {info.freeSpace != null && <span className="ml-2 flex items-center gap-1"><HardDrive size={11} /> {humanBytes(info.freeSpace)} free</span>}
+            {info.exists && kind === "file" && <><AlertTriangle size={12} /> {t("A file with this name already exists; the collision setting decides what happens.")}</>}
+            {info.exists && kind === "dir" && info.isEmptyDir === false && <><AlertTriangle size={12} className="text-warning" /> {t("The folder is not empty; new files are written beside what is there.")}</>}
+            {info.freeSpace != null && <span className="ml-2 flex items-center gap-1"><HardDrive size={11} /> {t("{size} free", { size: humanBytes(info.freeSpace) })}</span>}
           </span>
         )}
       </div>

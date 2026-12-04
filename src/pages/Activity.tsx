@@ -6,6 +6,7 @@ import { useApp } from "@/lib/store";
 import { formatDate, formatDuration, jobKindLabel, jobStatusLabel } from "@/lib/utils";
 import { Badge, Button, Card, CardHeader, Dialog, DialogContent, EmptyState, PageHeader, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui";
 import { JobCard, ReportView, statusTone } from "@/components/jobs/JobViews";
+import { t } from "@/lib/i18n";
 
 export function ActivityPage() {
   const jobs = useApp((s) => s.jobs);
@@ -36,56 +37,56 @@ export function ActivityPage() {
     try {
       // The history keeps the JSON; no live job is needed to write it out.
       await api.writeTextFile(path, json);
-      toast({ tone: "success", title: "Report saved", detail: path });
+      toast({ tone: "success", title: t("Report saved"), detail: path });
     } catch (e) {
-      toast({ tone: "danger", title: "Could not save the report", detail: errorMessage(e) });
+      toast({ tone: "danger", title: t("Could not save the report"), detail: errorMessage(e) });
     }
   };
 
   return (
     <div className="flex h-full flex-col overflow-auto">
       <PageHeader
-        title="Activity & Reports"
-        description="Every job this session with its live progress, and the reports of earlier runs."
+        title={t("Activity & Reports")}
+        description={t("Every job this session with its live progress, and the reports of earlier runs.")}
         actions={
           <Button variant="ghost" size="sm" onClick={() => api.clearFinishedJobs().then(refreshJobs)} disabled={finished.length === 0}>
-            <Trash2 size={13} /> Clear finished
+            <Trash2 size={13} /> {t("Clear finished")}
           </Button>
         }
       />
       <div className="px-6 pb-6">
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList>
-            <TabsTrigger value="session">This session ({jobs.length})</TabsTrigger>
-            <TabsTrigger value="history">History ({history?.jobs.length ?? 0})</TabsTrigger>
+            <TabsTrigger value="session">{t("This session")} ({jobs.length})</TabsTrigger>
+            <TabsTrigger value="history">{t("History")} ({history?.jobs.length ?? 0})</TabsTrigger>
           </TabsList>
           <TabsContent value="session" className="pt-4">
             {jobs.length === 0 ? (
-              <EmptyState icon={<Activity size={22} />} title="No jobs yet" description="Conversions, repairs, exports and verifications started in this session appear here with their progress and report." />
+              <EmptyState icon={<Activity size={22} />} title={t("No jobs yet")} description={t("Conversions, repairs, exports and verifications started in this session appear here with their progress and report.")} />
             ) : (
               <div className="flex flex-col gap-3">
-                {active.length > 0 && <div className="text-xs font-semibold text-fg-muted">In progress</div>}
+                {active.length > 0 && <div className="text-xs font-semibold text-fg-muted">{t("In progress")}</div>}
                 {active.map((j) => <JobCard key={j.id} job={j} defaultOpen />)}
-                {finished.length > 0 && <div className="mt-2 text-xs font-semibold text-fg-muted">Finished</div>}
+                {finished.length > 0 && <div className="mt-2 text-xs font-semibold text-fg-muted">{t("Finished")}</div>}
                 {finished.map((j) => <JobCard key={j.id} job={j} />)}
               </div>
             )}
           </TabsContent>
           <TabsContent value="history" className="pt-4">
             <Card>
-              <CardHeader title="Previous jobs" description="Kept locally in the application's data folder. Nothing leaves this computer." />
+              <CardHeader title={t("Previous jobs")} description={t("Kept locally in the application's data folder. Nothing leaves this computer.")} />
               {!history?.jobs.length ? (
-                <div className="p-4 text-xs text-fg-muted">No history yet.</div>
+                <div className="p-4 text-xs text-fg-muted">{t("No history yet.")}</div>
               ) : (
                 <table className="w-full text-xs">
                   <thead className="text-left text-fg-subtle">
                     <tr>
-                      <th className="px-4 py-2 font-medium">When</th>
-                      <th className="px-2 py-2 font-medium">Job</th>
-                      <th className="px-2 py-2 font-medium">Source</th>
-                      <th className="px-2 py-2 font-medium">Destination</th>
-                      <th className="px-2 py-2 font-medium">Duration</th>
-                      <th className="px-2 py-2 font-medium">Status</th>
+                      <th className="px-4 py-2 font-medium">{t("When")}</th>
+                      <th className="px-2 py-2 font-medium">{t("Job")}</th>
+                      <th className="px-2 py-2 font-medium">{t("Source")}</th>
+                      <th className="px-2 py-2 font-medium">{t("Destination")}</th>
+                      <th className="px-2 py-2 font-medium">{t("Duration")}</th>
+                      <th className="px-2 py-2 font-medium">{t("Status")}</th>
                       <th className="px-4 py-2" />
                     </tr>
                   </thead>
@@ -101,7 +102,7 @@ export function ActivityPage() {
                         <td className="px-4 py-2 text-right">
                           {j.reportJson && (
                             <>
-                              <Button size="sm" variant="ghost" onClick={() => setViewing(JSON.parse(j.reportJson!) as JobReport)}>View</Button>
+                              <Button size="sm" variant="ghost" onClick={() => setViewing(JSON.parse(j.reportJson!) as JobReport)}>{t("View")}</Button>
                               <Button size="sm" variant="ghost" onClick={() => saveFromHistory(j.reportJson!, (j.destination || j.source).split(/[\\/]/).pop()?.replace(/\.[^.]+$/, "") ?? "job")}>
                                 <Download size={12} />
                               </Button>
@@ -119,7 +120,7 @@ export function ActivityPage() {
       </div>
       <Dialog open={!!viewing} onOpenChange={(o) => !o && setViewing(null)}>
         {viewing && (
-          <DialogContent title={`${jobKindLabel[viewing.kind]} report`} description={viewing.source.path} wide>
+          <DialogContent title={t("{job} report", { job: jobKindLabel[viewing.kind] })} description={viewing.source.path} wide>
             <ReportView report={viewing} />
           </DialogContent>
         )}

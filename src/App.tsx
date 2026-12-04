@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { api, errorMessage } from "@/lib/api";
 import { isMailboxPath, useApp, type Page } from "@/lib/store";
 import { fileName, pluralize } from "@/lib/utils";
+import { resolveLang, setLang, t, tc } from "@/lib/i18n";
 import { TooltipProvider } from "@/components/ui";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { Toasts } from "@/components/layout/Toasts";
@@ -48,10 +49,10 @@ function useBackendEvents() {
         void loadHistory();
         const name = fileName(r.source);
         const where = r.destination ? `${name} → ${fileName(r.destination)}` : name;
-        if (r.status === "completed") toast({ tone: "success", title: `${labelOf(r.kind)} finished`, detail: where });
-        else if (r.status === "completedWithWarnings") toast({ tone: "warning", title: `${labelOf(r.kind)} finished with warnings`, detail: `${where}. The report on the Activity page lists them.` });
-        else if (r.status === "failed") toast({ tone: "danger", title: `${labelOf(r.kind)} failed`, detail: r.error ? `${name}: ${r.error}` : name });
-        else if (r.status === "cancelled") toast({ tone: "info", title: `${labelOf(r.kind)} cancelled`, detail: `${name}. Unfinished output was removed.` });
+        if (r.status === "completed") toast({ tone: "success", title: t("{job} finished", { job: labelOf(r.kind) }), detail: where });
+        else if (r.status === "completedWithWarnings") toast({ tone: "warning", title: t("{job} finished with warnings", { job: labelOf(r.kind) }), detail: t("{where}. The report on the Activity page lists them.", { where }) });
+        else if (r.status === "failed") toast({ tone: "danger", title: t("{job} failed", { job: labelOf(r.kind) }), detail: r.error ? `${name}: ${r.error}` : name });
+        else if (r.status === "cancelled") toast({ tone: "info", title: t("{job} cancelled", { job: labelOf(r.kind) }), detail: t("{name}. Unfinished output was removed.", { name }) });
       }),
       api.onUpdateStatus(setUpdate),
       api.onCloseBlocked(setCloseBlocked),
@@ -63,7 +64,7 @@ function useBackendEvents() {
 }
 
 function labelOf(kind: string) {
-  return { convert: "Conversion", repair: "Repair", export: "Export", verify: "Verification", extractAttachments: "Extraction" }[kind] ?? "Job";
+  return tc("job", { convert: "Conversion", repair: "Repair", export: "Export", verify: "Verification", extractAttachments: "Extraction" }[kind] ?? "Job");
 }
 
 /// A modal dialog has the keyboard; window shortcuts stand aside while one is open.
@@ -123,6 +124,10 @@ export default function App() {
   const setDrag = useApp((s) => s.setDrag);
   const setMultiDrop = useApp((s) => s.setMultiDrop);
   const setUpdate = useApp((s) => s.setUpdate);
+  // Set before anything below renders; a change remounts the window (the key below),
+  // so every component reads the new language on its next render.
+  const lang = resolveLang(useApp((s) => s.settings?.language));
+  setLang(lang);
 
   useTheme();
   useBackendEvents();
@@ -136,7 +141,7 @@ export default function App() {
           await openMailbox(p);
           opened++;
         } catch (err) {
-          toast({ tone: "danger", title: `Could not open ${fileName(p)}`, detail: errorMessage(err) });
+          toast({ tone: "danger", title: t("Could not open {name}", { name: fileName(p) }), detail: errorMessage(err) });
         }
       }
       if (opened) setPage("explorer");
@@ -164,12 +169,12 @@ export default function App() {
         if (paths.length) {
           toast({
             tone: opened === paths.length ? "info" : "warning",
-            title: `Reopened ${pluralize(opened, "mailbox", "mailboxes")} from your last session`,
-            detail: opened < paths.length ? `${paths.length - opened} could not be opened.` : undefined,
+            title: t("Reopened {count} from your last session", { count: pluralize(opened, "mailbox", "mailboxes") }),
+            detail: opened < paths.length ? t("{n} could not be opened.", { n: paths.length - opened }) : undefined,
           });
         }
       })
-      .catch((e) => toast({ tone: "danger", title: "Could not load application state", detail: errorMessage(e) }));
+      .catch((e) => toast({ tone: "danger", title: t("Could not load application state"), detail: errorMessage(e) }));
   }, [loadSettings, loadHistory, refreshJobs, refreshMailboxes, toast, openMailbox, setUpdate]);
 
   // Files dragged over and dropped anywhere on the window.
@@ -186,16 +191,16 @@ export default function App() {
         setDrag(null);
         if (p.type !== "drop") return;
         if (dialogOpen()) {
-          toast({ tone: "info", title: "Close the open dialog first", detail: "Then drop the files again." });
+          toast({ tone: "info", title: t("Close the open dialog first"), detail: t("Then drop the files again.") });
           return;
         }
         const supported = p.paths.filter(isMailboxPath);
         const ignored = p.paths.filter((x) => !isMailboxPath(x));
         if (supported.length === 0) {
-          toast({ tone: "warning", title: ignored.length === 1 ? `${fileName(ignored[0])} is not an OST or PST file` : "None of these are OST or PST files", detail: "Drop .pst or .ost files to open them." });
+          toast({ tone: "warning", title: ignored.length === 1 ? t("{name} is not an OST or PST file", { name: fileName(ignored[0]) }) : t("None of these are OST or PST files"), detail: t("Drop .pst or .ost files to open them.") });
           return;
         }
-        if (ignored.length) toast({ tone: "info", title: `${pluralize(ignored.length, "file")} ignored`, detail: "Only .pst and .ost files can be opened." });
+        if (ignored.length) toast({ tone: "info", title: t("{count} ignored", { count: pluralize(ignored.length, "file") }), detail: t("Only .pst and .ost files can be opened.") });
         if (supported.length > 1) {
           setMultiDrop(supported);
           return;
@@ -204,7 +209,7 @@ export default function App() {
         const current = useApp.getState().page;
         if (current === "convert" || current === "export" || current === "repair") {
           setPendingSource(supported[0]);
-          toast({ tone: "info", title: "Source selected", detail: fileName(supported[0]) });
+          toast({ tone: "info", title: t("Source selected"), detail: fileName(supported[0]) });
           return;
         }
         void openAll(supported);
@@ -215,7 +220,7 @@ export default function App() {
 
   return (
     <TooltipProvider>
-      <div className="flex h-full w-full bg-bg text-fg">
+      <div key={lang} className="flex h-full w-full bg-bg text-fg">
         <Sidebar />
         <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
           {page === "dashboard" && <Dashboard />}

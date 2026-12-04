@@ -5,6 +5,7 @@ import { errorMessage, type RecentFile } from "@/lib/api";
 import { Badge, Button, Card, CardHeader, EmptyState, PageHeader, Progress, Tooltip } from "@/components/ui";
 import { pickMailboxFiles } from "@/components/layout/Sidebar";
 import { cn, dirName, formatDate, formatDuration, healthLabel, healthTone, humanBytes, jobKindLabel, jobStatusLabel, pluralize } from "@/lib/utils";
+import { t, tc } from "@/lib/i18n";
 
 /// A long path shortened in the middle, so both the drive and the folder that holds the
 /// file stay readable.
@@ -34,8 +35,8 @@ function RecentMailboxes({ onOpen }: { onOpen: (path: string) => Promise<void> }
     if (st && st.state !== "available") {
       toast({
         tone: "warning",
-        title: st.state === "missing" ? `${f.fileName} is not where it was` : `${f.fileName} cannot be opened`,
-        detail: `${st.detail ?? ""}. Remove it from the list, or open the file from its new location.`,
+        title: st.state === "missing" ? t("{name} is not where it was", { name: f.fileName }) : t("{name} cannot be opened", { name: f.fileName }),
+        detail: t("{detail}. Remove it from the list, or open the file from its new location.", { detail: st.detail ?? "" }),
       });
       return;
     }
@@ -45,13 +46,13 @@ function RecentMailboxes({ onOpen }: { onOpen: (path: string) => Promise<void> }
   return (
     <Card className="lg:col-span-2">
       <CardHeader
-        title="Recent mailboxes"
-        description={settings && !settings.rememberRecentFiles ? "Not remembered; turn this on under Settings, Privacy." : undefined}
-        action={files.length > 0 ? <Button variant="ghost" size="sm" onClick={() => clear().then(() => toast({ tone: "success", title: "Recent mailboxes cleared" })).catch((e) => toast({ tone: "danger", title: "Could not clear the list", detail: errorMessage(e) }))}>Clear</Button> : undefined}
+        title={t("Recent mailboxes")}
+        description={settings && !settings.rememberRecentFiles ? t("Not remembered; turn this on under Settings, Privacy.") : undefined}
+        action={files.length > 0 ? <Button variant="ghost" size="sm" onClick={() => clear().then(() => toast({ tone: "success", title: t("Recent mailboxes cleared") })).catch((e) => toast({ tone: "danger", title: t("Could not clear the list"), detail: errorMessage(e) }))}>{t("Clear")}</Button> : undefined}
       />
       {files.length === 0 ? (
         <div className="flex items-center gap-2 px-4 py-4 text-xs text-fg-muted">
-          <Clock size={14} /> Mailboxes you open appear here, so you can reopen them with one click.
+          <Clock size={14} /> {t("Mailboxes you open appear here, so you can reopen them with one click.")}
         </div>
       ) : (
         <ul className="divide-y divide-border">
@@ -66,9 +67,9 @@ function RecentMailboxes({ onOpen }: { onOpen: (path: string) => Promise<void> }
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-2">
                       <span className={cn("truncate text-[13px]", gone && "line-through decoration-fg-subtle")}>{f.fileName}</span>
-                      {isOpen && <Badge tone="accent">open</Badge>}
-                      {st === "missing" && <Badge tone="warning">not found</Badge>}
-                      {st === "inaccessible" && <Badge tone="danger">no access</Badge>}
+                      {isOpen && <Badge tone="accent">{t("open")}</Badge>}
+                      {st === "missing" && <Badge tone="warning">{t("not found")}</Badge>}
+                      {st === "inaccessible" && <Badge tone="danger">{t("no access")}</Badge>}
                     </span>
                     <span className="block truncate text-xs text-fg-subtle">{middleEllipsis(dirName(f.path))}</span>
                   </span>
@@ -78,11 +79,11 @@ function RecentMailboxes({ onOpen }: { onOpen: (path: string) => Promise<void> }
                   </span>
                   {!gone && <Badge tone={healthTone[f.health]}>{healthLabel[f.health]}</Badge>}
                 </button>
-                <Tooltip content="Remove from the list (the file is not touched)">
+                <Tooltip content={t("Remove from the list (the file is not touched)")}>
                   <button
                     className="flex h-7 w-7 shrink-0 items-center justify-center rounded text-fg-subtle opacity-0 hover:bg-surface-3 hover:text-fg focus:opacity-100 group-hover:opacity-100"
-                    aria-label={`Remove ${f.fileName} from recent mailboxes`}
-                    onClick={() => void remove(f.path).catch((e) => toast({ tone: "danger", title: "Could not update the list", detail: errorMessage(e) }))}
+                    aria-label={t("Remove {name} from recent mailboxes", { name: f.fileName })}
+                    onClick={() => void remove(f.path).catch((e) => toast({ tone: "danger", title: t("Could not update the list"), detail: errorMessage(e) }))}
                   >
                     <X size={14} />
                   </button>
@@ -124,7 +125,7 @@ export function Dashboard() {
       await openMailbox(p);
       setPage("explorer");
     } catch (e) {
-      toast({ tone: "danger", title: `Could not open ${p.split(/[\\/]/).pop()}`, detail: errorMessage(e) });
+      toast({ tone: "danger", title: t("Could not open {name}", { name: p.split(/[\\/]/).pop() ?? p }), detail: errorMessage(e) });
     }
   };
   const browse = async () => {
@@ -143,11 +144,11 @@ export function Dashboard() {
   return (
     <div className="flex h-full flex-col overflow-auto">
       <PageHeader
-        title="Dashboard"
-        description="Open a mailbox to browse it, or start a conversion, export or repair."
+        title={t("Dashboard")}
+        description={t("Open a mailbox to browse it, or start a conversion, export or repair.")}
         actions={
           <Button variant="primary" onClick={browse}>
-            <FolderOpen size={15} /> Open file
+            <FolderOpen size={15} /> {t("Open file")}
           </Button>
         }
       />
@@ -156,10 +157,10 @@ export function Dashboard() {
         <Card className="lg:col-span-3">
           <div className="grid grid-cols-2 divide-x divide-border md:grid-cols-4">
             {[
-              { icon: ArrowRightLeft, title: "Convert OST to PST", desc: "Read an orphaned OST and write a validated Unicode PST.", page: "convert" as const },
-              { icon: FolderOutput, title: "Export mailbox", desc: "EML, MSG, MBOX, HTML, text, CSV, vCard, iCalendar.", page: "export" as const },
-              { icon: Wrench, title: "Repair a PST", desc: "Rebuild a damaged file from whatever survived.", page: "repair" as const },
-              { icon: Mail, title: "Browse and search", desc: "Folders, messages, attachments and raw properties.", page: "explorer" as const },
+              { icon: ArrowRightLeft, title: t("Convert OST to PST"), desc: t("Read an orphaned OST and write a validated Unicode PST."), page: "convert" as const },
+              { icon: FolderOutput, title: t("Export mailbox"), desc: t("EML, MSG, MBOX, HTML, text, CSV, vCard, iCalendar."), page: "export" as const },
+              { icon: Wrench, title: t("Repair a PST or OST"), desc: t("Rebuild a damaged file from whatever survived."), page: "repair" as const },
+              { icon: Mail, title: t("Browse and search"), desc: t("Folders, messages, attachments and raw properties."), page: "explorer" as const },
             ].map((a) => (
               <button key={a.page} onClick={() => setPage(a.page)} className="flex flex-col items-start gap-2 p-4 text-left transition-colors hover:bg-surface-2">
                 <span className="flex h-8 w-8 items-center justify-center rounded-md bg-accent-soft text-accent">
@@ -175,16 +176,16 @@ export function Dashboard() {
         {/* Open mailboxes */}
         <Card className="lg:col-span-2">
           <CardHeader
-            title="Open mailboxes"
-            description={mailboxes.length ? `${pluralize(totals.messages, "message")} across ${pluralize(totals.folders, "folder")}, ${humanBytes(totals.bytes)} on disk` : undefined}
+            title={t("Open mailboxes")}
+            description={mailboxes.length ? t("{messages} across {folders}, {size} on disk", { messages: pluralize(totals.messages, "message"), folders: pluralize(totals.folders, "folder"), size: humanBytes(totals.bytes) }) : undefined}
           />
           {mailboxes.length === 0 ? (
             <EmptyState
               compact
               icon={<Mail size={20} />}
-              title="Nothing open"
-              description="Open a .pst or .ost file, or drop one onto this window. Files are read in place and never modified."
-              action={<Button onClick={browse}>Open file</Button>}
+              title={t("Nothing open")}
+              description={t("Open a .pst or .ost file, or drop one onto this window. Files are read in place and never modified.")}
+              action={<Button onClick={browse}>{t("Open file")}</Button>}
             />
           ) : (
             <div className="divide-y divide-border">
@@ -202,7 +203,7 @@ export function Dashboard() {
                       <span className="truncate text-[13px] font-medium">{m.info.fileName}</span>
                       <Badge tone="neutral">{m.info.isOst ? "OST" : "PST"}</Badge>
                       <Badge tone={healthTone[m.info.health]}>{healthLabel[m.info.health]}</Badge>
-                      {m.info.indexSource === "recovered" && <Badge tone="warning">index recovered</Badge>}
+                      {m.info.indexSource === "recovered" && <Badge tone="warning">{t("index recovered")}</Badge>}
                     </div>
                     <div className="mt-0.5 truncate text-xs text-fg-muted">{m.info.path}</div>
                   </div>
@@ -223,10 +224,10 @@ export function Dashboard() {
 
         {/* Jobs now */}
         <Card>
-          <CardHeader title="Jobs" description={active.length ? `${active.length} in progress` : "Nothing running"} action={<Button variant="ghost" size="sm" onClick={() => setPage("activity")}>View all</Button>} />
+          <CardHeader title={t("Jobs")} description={active.length ? t("{n} in progress", { n: active.length }) : t("Nothing running")} action={<Button variant="ghost" size="sm" onClick={() => setPage("activity")}>{t("View all")}</Button>} />
           {active.length === 0 ? (
             <div className="flex items-center gap-2 px-4 py-4 text-xs text-fg-muted">
-              <ActivityIcon size={14} /> Conversions, exports and repairs show their progress here.
+              <ActivityIcon size={14} /> {t("Conversions, exports and repairs show their progress here.")}
             </div>
           ) : (
             <div className="divide-y divide-border">
@@ -234,7 +235,7 @@ export function Dashboard() {
                 <div key={j.id} className="px-4 py-3">
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span className="truncate font-medium">{jobKindLabel[j.kind]} · {j.source.split(/[\\/]/).pop()}</span>
-                    <span className="shrink-0 text-fg-muted">{j.status === "queued" ? "queued" : j.progress.phase}</span>
+                    <span className="shrink-0 text-fg-muted">{j.status === "queued" ? t("queued") : t(j.progress.phase)}</span>
                   </div>
                   <Progress
                     className="mt-2"
@@ -252,37 +253,37 @@ export function Dashboard() {
 
         {/* Last validation */}
         <Card>
-          <CardHeader title="Last validation" />
+          <CardHeader title={t("Last validation")} />
           {lastValidated ? (
             <div className="px-4 py-3 text-xs">
               <div className="flex items-center gap-2">
                 <ShieldCheck size={16} className={lastValidated.validation === "Passed" ? "text-success" : lastValidated.validation === "Failed" ? "text-danger" : "text-warning"} />
-                <span className="font-medium">{lastValidated.validation === "PassedWithWarnings" ? "Passed with warnings" : lastValidated.validation}</span>
+                <span className="font-medium">{tc("validation", lastValidated.validation === "PassedWithWarnings" ? "Passed with warnings" : lastValidated.validation ?? "")}</span>
               </div>
               <div className="mt-1 truncate text-fg-muted">{lastValidated.destination.split(/[\\/]/).pop() || lastValidated.source.split(/[\\/]/).pop()}</div>
               <div className="mt-0.5 text-fg-subtle">{formatDate(lastValidated.finishedMs, "long")}</div>
             </div>
           ) : (
-            <div className="px-4 py-4 text-xs text-fg-muted">Every conversion and repair reopens its output and checks it against the source. The result shows here.</div>
+            <div className="px-4 py-4 text-xs text-fg-muted">{t("Every conversion and repair reopens its output and checks it against the source. The result shows here.")}</div>
           )}
         </Card>
 
         {/* Previous jobs */}
         <Card className="lg:col-span-3">
-          <CardHeader title="Previous jobs" action={<Button variant="ghost" size="sm" onClick={() => setPage("activity")}>Reports</Button>} />
+          <CardHeader title={t("Previous jobs")} action={<Button variant="ghost" size="sm" onClick={() => setPage("activity")}>{t("Reports")}</Button>} />
           {recentJobs.length === 0 ? (
-            <div className="px-4 py-4 text-xs text-fg-muted">No jobs have run yet.</div>
+            <div className="px-4 py-4 text-xs text-fg-muted">{t("No jobs have run yet.")}</div>
           ) : (
             <table className="w-full text-xs">
               <thead className="text-left text-fg-subtle">
                 <tr>
-                  <th className="px-4 py-2 font-medium">Job</th>
-                  <th className="px-2 py-2 font-medium">Source</th>
-                  <th className="px-2 py-2 font-medium">Destination</th>
-                  <th className="px-2 py-2 font-medium">Messages</th>
-                  <th className="px-2 py-2 font-medium">Duration</th>
-                  <th className="px-2 py-2 font-medium">Validation</th>
-                  <th className="px-4 py-2 font-medium">Status</th>
+                  <th className="px-4 py-2 font-medium">{t("Job")}</th>
+                  <th className="px-2 py-2 font-medium">{t("Source")}</th>
+                  <th className="px-2 py-2 font-medium">{t("Destination")}</th>
+                  <th className="px-2 py-2 font-medium">{t("Messages")}</th>
+                  <th className="px-2 py-2 font-medium">{t("Duration")}</th>
+                  <th className="px-2 py-2 font-medium">{t("Validation")}</th>
+                  <th className="px-4 py-2 font-medium">{t("Status")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -293,7 +294,7 @@ export function Dashboard() {
                     <td className="max-w-[240px] truncate px-2 py-2" title={j.destination}>{j.destination.split(/[\\/]/).pop() || "-"}</td>
                     <td className="px-2 py-2">{j.messages.toLocaleString()}</td>
                     <td className="px-2 py-2">{formatDuration(j.durationMs)}</td>
-                    <td className="px-2 py-2">{j.validation && j.validation !== "NotRun" ? j.validation : "-"}</td>
+                    <td className="px-2 py-2">{j.validation && j.validation !== "NotRun" ? tc("validation", j.validation === "PassedWithWarnings" ? "Passed with warnings" : j.validation) : "-"}</td>
                     <td className="px-4 py-2">
                       <Badge tone={j.status === "completed" ? "success" : j.status === "failed" ? "danger" : j.status === "cancelled" ? "neutral" : "warning"}>{jobStatusLabel[j.status]}</Badge>
                     </td>

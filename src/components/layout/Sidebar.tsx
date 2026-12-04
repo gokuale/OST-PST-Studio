@@ -7,6 +7,7 @@ import { useApp, type Page } from "@/lib/store";
 import { errorMessage } from "@/lib/api";
 import { cn, healthTone } from "@/lib/utils";
 import { Badge, Button, Tooltip } from "@/components/ui";
+import { t } from "@/lib/i18n";
 
 const NAV: { page: Page; label: string; icon: React.ComponentType<{ size?: number }>; shortcut: string }[] = [
   { page: "dashboard", label: "Dashboard", icon: LayoutDashboard, shortcut: "Ctrl+1" },
@@ -22,10 +23,10 @@ export async function pickMailboxFiles(multiple = false): Promise<string[]> {
   const picked = await open({
     multiple,
     directory: false,
-    title: multiple ? "Open OST or PST files" : "Open an OST or PST file",
+    title: multiple ? t("Open OST or PST files") : t("Open an OST or PST file"),
     filters: [
-      { name: "Outlook data files", extensions: ["pst", "ost"] },
-      { name: "All files", extensions: ["*"] },
+      { name: t("Outlook data files"), extensions: ["pst", "ost"] },
+      { name: t("All files"), extensions: ["*"] },
     ],
   });
   if (!picked) return [];
@@ -59,7 +60,7 @@ export function Sidebar() {
         await openMailbox(f);
         setPage("explorer");
       } catch (e) {
-        toast({ tone: "danger", title: `Could not open ${f.split(/[\\/]/).pop()}`, detail: errorMessage(e) });
+        toast({ tone: "danger", title: t("Could not open {name}", { name: f.split(/[\\/]/).pop() ?? f }), detail: errorMessage(e) });
       }
     }
   };
@@ -79,21 +80,21 @@ export function Sidebar() {
         {!collapsed && (
           <div className="min-w-0 leading-tight">
             <div className="truncate text-[13px] font-semibold">OST/PST Studio</div>
-            <div className="truncate text-[10px] text-fg-subtle">Outlook data recovery</div>
+            <div className="truncate text-[10px] text-fg-subtle">{t("Outlook data recovery")}</div>
           </div>
         )}
       </div>
 
       <div className={cn("px-2 pb-2", collapsed && "px-1.5")}>
-        <Tooltip content="Open an OST or PST file (Ctrl+O), or drop one on the window" side="right">
+        <Tooltip content={t("Open an OST or PST file (Ctrl+O), or drop one on the window")} side="right">
           <Button variant="primary" className={cn("w-full", collapsed && "px-0")} onClick={doOpen} disabled={!!openingPath}>
             <FolderOpen size={15} />
-            {!collapsed && <span>Open file</span>}
+            {!collapsed && <span>{t("Open file")}</span>}
           </Button>
         </Tooltip>
       </div>
 
-      <nav className="flex flex-col gap-0.5 px-2" aria-label="Main">
+      <nav className="flex flex-col gap-0.5 px-2" aria-label={t("Main")}>
         {NAV.map(({ page: p, label, icon: Icon, shortcut }) => {
           const active = page === p;
           const button = (
@@ -109,12 +110,12 @@ export function Sidebar() {
             >
               {active && <span className="absolute left-0 top-1.5 h-5 w-[3px] rounded-r bg-accent" />}
               <Icon size={16} />
-              {!collapsed && <span className="flex-1 truncate text-left">{label}</span>}
+              {!collapsed && <span className="flex-1 truncate text-left">{t(label)}</span>}
               {!collapsed && p === "activity" && running > 0 && <Badge tone="accent">{running}</Badge>}
             </button>
           );
           return collapsed ? (
-            <Tooltip key={p} content={`${label} (${shortcut})`} side="right">
+            <Tooltip key={p} content={`${t(label)} (${shortcut})`} side="right">
               {button}
             </Tooltip>
           ) : (
@@ -125,11 +126,11 @@ export function Sidebar() {
 
       {!collapsed && (
         <div className="mt-4 min-h-0 flex-1 overflow-auto px-2">
-          <div className="px-2 pb-1 text-[11px] font-medium uppercase tracking-wide text-fg-subtle">Open mailboxes</div>
-          {mailboxes.length === 0 && !openingPath && <p className="px-2 py-1 text-xs text-fg-subtle">None yet. Open or drop a file.</p>}
+          <div className="px-2 pb-1 text-[11px] font-medium uppercase tracking-wide text-fg-subtle">{t("Open mailboxes")}</div>
+          {mailboxes.length === 0 && !openingPath && <p className="px-2 py-1 text-xs text-fg-subtle">{t("None yet. Open or drop a file.")}</p>}
           {openingPath && (
             <div className="flex items-center gap-2 px-2 py-1 text-xs text-fg-muted">
-              <span className="skeleton h-3 w-3 rounded-full" /> Opening {openingPath.split(/[\\/]/).pop()}
+              <span className="skeleton h-3 w-3 rounded-full" /> {t("Opening {name}", { name: openingPath.split(/[\\/]/).pop() ?? "" })}
             </div>
           )}
           {mailboxes.map((m) => (
@@ -159,7 +160,7 @@ export function Sidebar() {
               <button
                 className="hidden h-5 w-5 shrink-0 items-center justify-center rounded text-fg-subtle hover:bg-surface-3 hover:text-fg group-hover:flex"
                 onClick={() => void closeMailbox(m.id)}
-                aria-label={`Close ${m.info.fileName}`}
+                aria-label={t("Close {name}", { name: m.info.fileName })}
               >
                 <X size={12} />
               </button>
@@ -170,15 +171,15 @@ export function Sidebar() {
       {collapsed && <div className="flex-1" />}
 
       <div className={cn("flex items-center gap-1 border-t border-border p-2", collapsed && "flex-col")}>
-        <Tooltip content={updateReady ? "Settings (Ctrl+,). An update is available." : "Settings (Ctrl+,)"} side="right">
-          <Button variant={page === "settings" ? "subtle" : "ghost"} size="icon" className="relative" onClick={() => (updateReady ? openSettings("updates") : openSettings())} aria-label={updateReady ? "Settings, update available" : "Settings"}>
+        <Tooltip content={updateReady ? t("Settings (Ctrl+,). An update is available.") : t("Settings (Ctrl+,)")} side="right">
+          <Button variant={page === "settings" ? "subtle" : "ghost"} size="icon" className="relative" onClick={() => (updateReady ? openSettings("updates") : openSettings())} aria-label={updateReady ? t("Settings, update available") : t("Settings")}>
             <Settings size={16} />
             {updateReady && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent ring-2 ring-bg-subtle" aria-hidden />}
           </Button>
         </Tooltip>
         <div className="flex-1" />
-        <Tooltip content={collapsed ? "Expand sidebar" : "Collapse sidebar"} side="right">
-          <Button variant="ghost" size="icon" onClick={() => setCollapsed((c) => !c)} aria-label="Toggle sidebar">
+        <Tooltip content={collapsed ? t("Expand sidebar") : t("Collapse sidebar")} side="right">
+          <Button variant="ghost" size="icon" onClick={() => setCollapsed((c) => !c)} aria-label={t("Toggle sidebar")}>
             {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           </Button>
         </Tooltip>

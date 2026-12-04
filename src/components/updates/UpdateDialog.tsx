@@ -9,6 +9,7 @@ import { useApp } from "@/lib/store";
 import { formatDate, humanBytes, pluralize } from "@/lib/utils";
 import { Badge, Button, Dialog, DialogContent, DialogFooter, Progress, Spinner } from "@/components/ui";
 import { ReleaseNotes } from "./ReleaseNotes";
+import { t } from "@/lib/i18n";
 
 /// What the status means in one line, for the dialog, the notice and Settings.
 export function updateHeadline(s: UpdateStatus): { title: string; detail?: string; tone: "info" | "success" | "warning" | "danger" } {
@@ -16,29 +17,29 @@ export function updateHeadline(s: UpdateStatus): { title: string; detail?: strin
   switch (st.phase) {
     case "idle":
       // Nothing checked since launch: say what the last session's check found.
-      if (s.lastSuccessMs && s.lastCheckMs === s.lastSuccessMs) return { title: `Last checked ${formatDate(s.lastSuccessMs, "long")}`, tone: "info" };
-      if (s.lastCheckMs) return { title: "The last check for updates did not complete", detail: "It is tried again automatically, or press Check for updates.", tone: "info" };
-      return { title: "Updates have not been checked yet", tone: "info" };
+      if (s.lastSuccessMs && s.lastCheckMs === s.lastSuccessMs) return { title: t("Last checked {when}", { when: formatDate(s.lastSuccessMs, "long") }), tone: "info" };
+      if (s.lastCheckMs) return { title: t("The last check for updates did not complete"), detail: t("It is tried again automatically, or press Check for updates."), tone: "info" };
+      return { title: t("Updates have not been checked yet"), tone: "info" };
     case "checking":
-      return { title: "Checking for updates", tone: "info" };
+      return { title: t("Checking for updates"), tone: "info" };
     case "upToDate":
-      return { title: "You're running the latest version of OST/PST Studio.", tone: "success" };
+      return { title: t("You're running the latest version of OST/PST Studio."), tone: "success" };
     case "available":
-      return { title: `OST/PST Studio ${st.info.version} is available`, detail: s.installKind === "portable" ? "This portable copy updates by downloading the new version from GitHub." : undefined, tone: "info" };
+      return { title: t("OST/PST Studio {version} is available", { version: st.info.version }), detail: s.installKind === "portable" ? t("This portable copy updates by downloading the new version from GitHub.") : undefined, tone: "info" };
     case "downloading":
-      return { title: `Downloading ${st.info.version}`, detail: st.total ? `${humanBytes(st.received)} of ${humanBytes(st.total)}` : humanBytes(st.received), tone: "info" };
+      return { title: t("Downloading {version}", { version: st.info.version }), detail: st.total ? t("{done} of {total}", { done: humanBytes(st.received), total: humanBytes(st.total) }) : humanBytes(st.received), tone: "info" };
     case "verifying":
-      return { title: `Verifying the ${st.info.version} download`, detail: "Checking its signature against the key built into this application.", tone: "info" };
+      return { title: t("Verifying the {version} download", { version: st.info.version }), detail: t("Checking its signature against the key built into this application."), tone: "info" };
     case "ready":
       return {
-        title: `${st.info.version} is downloaded and verified`,
-        detail: s.installOnClose ? "It installs when you close OST/PST Studio, or restart now." : "Restart to install it.",
+        title: t("{version} is downloaded and verified", { version: st.info.version }),
+        detail: s.installOnClose ? t("It installs when you close OST/PST Studio, or restart now.") : t("Restart to install it."),
         tone: "success",
       };
     case "installing":
-      return { title: `Installing ${st.info.version}`, detail: "OST/PST Studio closes while the installer runs, then starts again.", tone: "info" };
+      return { title: t("Installing {version}", { version: st.info.version }), detail: t("OST/PST Studio closes while the installer runs, then starts again."), tone: "info" };
     case "failed":
-      return { title: st.kind === "signature" ? "Update rejected" : "Update failed", detail: st.message, tone: st.kind === "signature" ? "danger" : "warning" };
+      return { title: st.kind === "signature" ? t("Update rejected") : t("Update failed"), detail: st.message, tone: st.kind === "signature" ? "danger" : "warning" };
   }
 }
 
@@ -46,7 +47,7 @@ function busyText(s: UpdateStatus) {
   const parts = [];
   if (s.busy.jobs) parts.push(pluralize(s.busy.jobs, "job"));
   if (s.busy.operations) parts.push(pluralize(s.busy.operations, "file operation"));
-  return parts.join(" and ");
+  return parts.join(t(" and "));
 }
 
 export function UpdateDialog() {
@@ -70,7 +71,7 @@ export function UpdateDialog() {
     try {
       await f();
     } catch (e) {
-      toast({ tone: "danger", title: "Update", detail: errorMessage(e) });
+      toast({ tone: "danger", title: t("Update"), detail: errorMessage(e) });
     } finally {
       setBusyAction(null);
     }
@@ -88,7 +89,7 @@ export function UpdateDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent title="Software update" description={`Installed version ${status.currentVersion}`}>
+      <DialogContent title={t("Software update")} description={t("Installed version {version}", { version: status.currentVersion })}>
         <div className="flex items-start gap-3">
           <span className="mt-0.5">
             {head.tone === "success" ? <CheckCircle2 size={18} className="text-success" /> : head.tone === "danger" || head.tone === "warning" ? <AlertTriangle size={18} className={head.tone === "danger" ? "text-danger" : "text-warning"} /> : st.phase === "checking" || st.phase === "verifying" ? <Spinner size={18} /> : <Download size={18} className="text-accent" />}
@@ -98,7 +99,7 @@ export function UpdateDialog() {
             {head.detail && <p className="mt-0.5 text-xs text-fg-muted">{head.detail}</p>}
             {st.phase === "failed" && st.detail && (
               <button className="mt-1 text-[11px] text-accent hover:underline" onClick={() => setShowDetail((v) => !v)}>
-                {showDetail ? "Hide technical details" : "Show technical details"}
+                {showDetail ? t("Hide technical details") : t("Show technical details")}
               </button>
             )}
             {st.phase === "failed" && st.detail && showDetail && <pre className="mt-1 whitespace-pre-wrap rounded bg-surface-2 p-2 font-mono text-[11px] text-fg-muted selectable">{st.detail}</pre>}
@@ -112,17 +113,17 @@ export function UpdateDialog() {
         {info && (
           <div className="mt-4 rounded-md border border-border">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border bg-surface-2 px-3 py-2 text-xs">
-              <span>Current <strong>{status.currentVersion}</strong></span>
-              <span>Available <strong>{info.version}</strong></span>
-              {info.dateMs && <span className="text-fg-muted">Released {formatDate(info.dateMs, "long")}</span>}
+              <span>{t("Current")} <strong>{status.currentVersion}</strong></span>
+              <span>{t("Available")} <strong>{info.version}</strong></span>
+              {info.dateMs && <span className="text-fg-muted">{t("Released {when}", { when: formatDate(info.dateMs, "long") })}</span>}
               {st.phase === "ready" || st.phase === "installing" ? (
-                <Badge tone="success" className="ml-auto"><ShieldCheck size={11} /> Signature verified</Badge>
+                <Badge tone="success" className="ml-auto"><ShieldCheck size={11} /> {t("Signature verified")}</Badge>
               ) : (
-                <Badge tone="neutral" className="ml-auto"><ShieldCheck size={11} /> Verified before install</Badge>
+                <Badge tone="neutral" className="ml-auto"><ShieldCheck size={11} /> {t("Verified before install")}</Badge>
               )}
             </div>
             <div className="max-h-64 overflow-auto px-3 py-2">
-              {info.notes ? <ReleaseNotes notes={info.notes} /> : <p className="text-xs text-fg-muted">No release notes were published with this version.</p>}
+              {info.notes ? <ReleaseNotes notes={info.notes} /> : <p className="text-xs text-fg-muted">{t("No release notes were published with this version.")}</p>}
             </div>
           </div>
         )}
@@ -131,9 +132,9 @@ export function UpdateDialog() {
           <div className="mt-3 flex items-start gap-2 rounded-md border border-warning/40 bg-warning-soft px-3 py-2 text-xs">
             <AlertTriangle size={14} className="mt-0.5 shrink-0 text-warning" />
             <div>
-              <p className="font-medium">{busyText(status)} still running</p>
-              <p className="mt-0.5 text-fg-muted">Installing closes OST/PST Studio, so it waits until they finish. Nothing is interrupted.</p>
-              <button className="mt-1 text-accent hover:underline" onClick={() => { setOpen(false); setPage("activity"); }}>View activity</button>
+              <p className="font-medium">{t("{what} still running", { what: busyText(status) })}</p>
+              <p className="mt-0.5 text-fg-muted">{t("Installing closes OST/PST Studio, so it waits until they finish. Nothing is interrupted.")}</p>
+              <button className="mt-1 text-accent hover:underline" onClick={() => { setOpen(false); setPage("activity"); }}>{t("View activity")}</button>
             </div>
           </div>
         )}
@@ -141,31 +142,31 @@ export function UpdateDialog() {
         <DialogFooter>
           {info && (
             <Button variant="ghost" onClick={github} disabled={!!busyAction}>
-              <ExternalLink size={14} /> View on GitHub
+              <ExternalLink size={14} /> {t("View on GitHub")}
             </Button>
           )}
           <div className="flex-1" />
           {(st.phase === "available" || st.phase === "ready") && (
-            <Button onClick={later} disabled={!!busyAction}>Remind me later</Button>
+            <Button onClick={later} disabled={!!busyAction}>{t("Remind me later")}</Button>
           )}
           {canDownload && (
             <Button variant="primary" onClick={download} disabled={!!busyAction}>
-              {busyAction === "download" ? <Spinner size={14} className="text-accent-fg" /> : <Download size={14} />} Download and install
+              {busyAction === "download" ? <Spinner size={14} className="text-accent-fg" /> : <Download size={14} />} {t("Download and install")}
             </Button>
           )}
           {status.installKind === "portable" && st.phase === "available" && (
             <Button variant="primary" onClick={github} disabled={!!busyAction}>
-              <ExternalLink size={14} /> Download from GitHub
+              <ExternalLink size={14} /> {t("Download from GitHub")}
             </Button>
           )}
           {st.phase === "ready" && (
-            <Button variant="primary" onClick={install} disabled={!!busyAction || blocked} title={blocked ? "Waiting for running work to finish" : undefined}>
-              <RotateCw size={14} /> Restart to update
+            <Button variant="primary" onClick={install} disabled={!!busyAction || blocked} title={blocked ? t("Waiting for running work to finish") : undefined}>
+              <RotateCw size={14} /> {t("Restart to update")}
             </Button>
           )}
           {(st.phase === "idle" || st.phase === "upToDate" || (st.phase === "failed" && !st.info)) && (
             <Button variant="primary" onClick={check} disabled={!!busyAction}>
-              {busyAction === "check" ? <Spinner size={14} className="text-accent-fg" /> : <RefreshCw size={14} />} Check again
+              {busyAction === "check" ? <Spinner size={14} className="text-accent-fg" /> : <RefreshCw size={14} />} {t("Check again")}
             </Button>
           )}
         </DialogFooter>

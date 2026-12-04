@@ -4,8 +4,9 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import { AlertTriangle, CheckCircle2, ChevronDown, ChevronRight, Download, ExternalLink, RotateCcw, ShieldCheck, ShieldAlert, XCircle, Ban, Clock } from "lucide-react";
 import { api, errorMessage, type JobRecord, type JobReport } from "@/lib/api";
 import { useApp } from "@/lib/store";
-import { cn, formatDate, formatDuration, humanBytes, jobKindLabel, jobStatusLabel } from "@/lib/utils";
+import { cn, formatDate, formatDuration, healthLabel, humanBytes, jobKindLabel, jobStatusLabel } from "@/lib/utils";
 import { Badge, Button, Progress } from "@/components/ui";
+import { t } from "@/lib/i18n";
 
 export function statusTone(s: JobRecord["status"]): "success" | "warning" | "danger" | "neutral" | "accent" {
   switch (s) {
@@ -24,7 +25,7 @@ export function JobProgressView({ job, compact }: { job: JobRecord; compact?: bo
   return (
     <div>
       <div className="flex items-center justify-between gap-3 text-xs">
-        <span className="truncate text-fg-muted">{job.status === "queued" ? "Waiting for a free slot" : p.phase || "Starting"}</span>
+        <span className="truncate text-fg-muted">{job.status === "queued" ? t("Waiting for a free slot") : t(p.phase || "Starting")}</span>
         <span className="shrink-0 tabular-nums text-fg-muted">
           {p.determinate && p.total > 0 ? `${p.done.toLocaleString()} / ${p.total.toLocaleString()}` : p.done > 0 ? p.done.toLocaleString() : ""}
         </span>
@@ -32,9 +33,9 @@ export function JobProgressView({ job, compact }: { job: JobRecord; compact?: bo
       <Progress className="mt-1.5" value={pct} indeterminate={live && !p.determinate} tone={job.status === "failed" ? "danger" : "accent"} />
       {!compact && (
         <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-fg-subtle">
-          <span>Elapsed {formatDuration(p.elapsedMs)}</span>
-          {p.etaMs != null && live && <span>About {formatDuration(p.etaMs)} left</span>}
-          {p.bytesWritten > 0 && <span>{humanBytes(p.bytesWritten)} written</span>}
+          <span>{t("Elapsed {time}", { time: formatDuration(p.elapsedMs) })}</span>
+          {p.etaMs != null && live && <span>{t("About {time} left", { time: formatDuration(p.etaMs) })}</span>}
+          {p.bytesWritten > 0 && <span>{t("{size} written", { size: humanBytes(p.bytesWritten) })}</span>}
         </div>
       )}
     </div>
@@ -50,7 +51,7 @@ export function JobCard({ job, defaultOpen }: { job: JobRecord; defaultOpen?: bo
   return (
     <div className="rounded-lg border border-border bg-surface">
       <div className="flex items-start gap-3 px-4 py-3">
-        <button className="mt-0.5 text-fg-subtle hover:text-fg" onClick={() => setOpen((v) => !v)} aria-label={open ? "Collapse" : "Expand"}>
+        <button className="mt-0.5 text-fg-subtle hover:text-fg" onClick={() => setOpen((v) => !v)} aria-label={open ? t("Collapse") : t("Expand")}>
           {open ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
         </button>
         <div className="min-w-0 flex-1">
@@ -74,13 +75,13 @@ export function JobCard({ job, defaultOpen }: { job: JobRecord; defaultOpen?: bo
         <div className="flex shrink-0 items-center gap-1">
           {active ? (
             <Button size="sm" variant="ghost" onClick={() => void api.cancelJob(job.id)}>
-              <Ban size={13} /> Cancel
+              <Ban size={13} /> {t("Cancel")}
             </Button>
           ) : (
             <>
               {job.destination && (job.status === "completed" || job.status === "completedWithWarnings") && (
-                <Button size="sm" variant="ghost" onClick={() => void revealItemInDir(job.destination).catch((e) => toast({ tone: "warning", title: "Could not open Explorer", detail: errorMessage(e) }))}>
-                  <ExternalLink size={13} /> Show
+                <Button size="sm" variant="ghost" onClick={() => void revealItemInDir(job.destination).catch((e) => toast({ tone: "warning", title: t("Could not open Explorer"), detail: errorMessage(e) }))}>
+                  <ExternalLink size={13} /> {t("Show")}
                 </Button>
               )}
               {(job.status === "failed" || job.status === "cancelled") && (
@@ -93,11 +94,11 @@ export function JobCard({ job, defaultOpen }: { job: JobRecord; defaultOpen?: bo
                       const rec = await api.getJob(id);
                       if (rec) upsert(rec);
                     } catch (e) {
-                      toast({ tone: "danger", title: "Could not retry", detail: errorMessage(e) });
+                      toast({ tone: "danger", title: t("Could not retry"), detail: errorMessage(e) });
                     }
                   }}
                 >
-                  <RotateCcw size={13} /> Retry
+                  <RotateCcw size={13} /> {t("Retry")}
                 </Button>
               )}
             </>
@@ -119,7 +120,7 @@ export function ValidationBadge({ report }: { report: JobReport }) {
   return (
     <Badge tone={v === "passed" ? "success" : v === "failed" ? "danger" : "warning"}>
       {v === "passed" ? <ShieldCheck size={11} /> : <ShieldAlert size={11} />}
-      {v === "passed" ? "validated" : v === "failed" ? "validation failed" : "validated with warnings"}
+      {v === "passed" ? t("validated") : v === "failed" ? t("validation failed") : t("validated with warnings")}
     </Badge>
   );
 }
@@ -132,17 +133,18 @@ export function ReportView({ report, jobId }: { report: JobReport; jobId?: strin
     if (!path) return;
     try {
       if (jobId) await api.saveReport(jobId, path, format);
-      toast({ tone: "success", title: "Report saved", detail: path });
+      toast({ tone: "success", title: t("Report saved"), detail: path });
     } catch (e) {
-      toast({ tone: "danger", title: "Could not save the report", detail: errorMessage(e) });
+      toast({ tone: "danger", title: t("Could not save the report"), detail: errorMessage(e) });
     }
   };
-  const outlook = {
+  const outlookTable = {
     unverified: ["neutral", "Outlook compatibility not verified"],
     requiresScanpst: ["warning", "Outlook will ask for SCANPST before opening this file (allocation maps marked invalid)"],
     mapsWritten: ["success", "Written with valid allocation maps; files written this way open directly in classic Outlook in testing"],
     verifiedManually: ["success", "Confirmed in Outlook manually"],
   }[report.outlook] as [Parameters<typeof Badge>[0]["tone"], string];
+  const outlook = [outlookTable[0], t(outlookTable[1])] as const;
   const Stat = ({ label, value }: { label: string; value: React.ReactNode }) => (
     <div className="min-w-0 rounded-md bg-surface-2 px-3 py-2">
       <div className="truncate text-[10px] uppercase tracking-wide text-fg-subtle">{label}</div>
@@ -152,41 +154,41 @@ export function ReportView({ report, jobId }: { report: JobReport; jobId?: strin
   return (
     <div className="flex flex-col gap-3 text-xs">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
-        <Stat label="Source" value={humanBytes(report.source.sizeBytes)} />
-        {report.destination.path && <Stat label="Output" value={report.kind === "export" ? `${report.filesWritten} files` : humanBytes(report.destination.sizeBytes)} />}
-        <Stat label="Folders" value={report.kind === "verify" ? report.sourceCounts.folders : `${report.outputCounts.folders} / ${report.sourceCounts.folders}`} />
-        <Stat label="Messages" value={report.kind === "verify" ? report.sourceCounts.messages : `${report.outputCounts.messages} / ${report.sourceCounts.messages}`} />
-        <Stat label="Attachments" value={report.outputCounts.attachments} />
-        <Stat label="Duration" value={formatDuration(report.durationMs)} />
+        <Stat label={t("Source")} value={humanBytes(report.source.sizeBytes)} />
+        {report.destination.path && <Stat label={t("Output")} value={report.kind === "export" ? t("{n} files", { n: report.filesWritten }) : humanBytes(report.destination.sizeBytes)} />}
+        <Stat label={t("Folders")} value={report.kind === "verify" ? report.sourceCounts.folders : `${report.outputCounts.folders} / ${report.sourceCounts.folders}`} />
+        <Stat label={t("Messages")} value={report.kind === "verify" ? report.sourceCounts.messages : `${report.outputCounts.messages} / ${report.sourceCounts.messages}`} />
+        <Stat label={t("Attachments")} value={report.outputCounts.attachments} />
+        <Stat label={t("Duration")} value={formatDuration(report.durationMs)} />
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {report.sourceHealth && <Badge tone="neutral">source {report.sourceHealth}</Badge>}
-        {report.indexSource === "recovered" && <Badge tone="warning">index recovered by sweeping</Badge>}
-        {report.droppedNodes > 0 && <Badge tone="warning">{report.droppedNodes} node(s) left out</Badge>}
+        {report.sourceHealth && <Badge tone="neutral">{t("source {health}", { health: healthLabel[report.sourceHealth].toLowerCase() })}</Badge>}
+        {report.indexSource === "recovered" && <Badge tone="warning">{t("index recovered by sweeping")}</Badge>}
+        {report.droppedNodes > 0 && <Badge tone="warning">{t("{n} node(s) left out", { n: report.droppedNodes })}</Badge>}
         {report.kind !== "export" && report.kind !== "verify" && <Badge tone={outlook[0]}>{outlook[1]}</Badge>}
       </div>
 
       {report.validation.status !== "notRun" && (
-        <Section title={`Validation: ${report.validation.status === "passedWithWarnings" ? "passed with warnings" : report.validation.status}`}>
+        <Section title={t("Validation: {status}", { status: t(report.validation.status === "passedWithWarnings" ? "passed with warnings" : report.validation.status) })}>
           <ul className="divide-y divide-border rounded-md border border-border">
             {report.validation.checks.map((c, i) => (
               <li key={i} className="flex items-start gap-2 px-2.5 py-1.5">
                 {c.status === "passed" ? <CheckCircle2 size={13} className="mt-0.5 shrink-0 text-success" /> : c.status === "failed" ? <XCircle size={13} className="mt-0.5 shrink-0 text-danger" /> : c.status === "skipped" ? <Clock size={13} className="mt-0.5 shrink-0 text-fg-subtle" /> : <AlertTriangle size={13} className="mt-0.5 shrink-0 text-warning" />}
-                <span className="w-44 shrink-0 font-medium">{c.name}</span>
+                <span className="w-44 shrink-0 font-medium">{t(c.name)}</span>
                 <span className="text-fg-muted selectable">{c.detail}</span>
               </li>
             ))}
           </ul>
         </Section>
       )}
-      <ListSection title="Errors" items={report.errors} tone="danger" />
-      <ListSection title="Warnings" items={report.warnings} tone="warning" />
-      <ListSection title="Skipped items" items={report.skipped} tone="warning" />
-      <ListSection title={`Detected corruption${report.corruptionCount > report.corruption.length ? ` (${report.corruptionCount} problems, ${report.corruption.length} listed)` : ""}`} items={report.corruption} tone="warning" collapsible />
-      <ListSection title="Recovery actions" items={report.recoveryActions} tone="neutral" />
-      <ListSection title="Notes" items={report.notes} tone="neutral" />
+      <ListSection title={t("Errors")} items={report.errors} tone="danger" />
+      <ListSection title={t("Warnings")} items={report.warnings} tone="warning" />
+      <ListSection title={t("Skipped items")} items={report.skipped} tone="warning" />
+      <ListSection title={t("Detected corruption") + (report.corruptionCount > report.corruption.length ? " " + t("({total} problems, {listed} listed)", { total: report.corruptionCount, listed: report.corruption.length }) : "")} items={report.corruption} tone="warning" collapsible />
+      <ListSection title={t("Recovery actions")} items={report.recoveryActions} tone="neutral" />
+      <ListSection title={t("Notes")} items={report.notes} tone="neutral" />
       <div className="flex flex-wrap items-center gap-2 pt-1">
-        <span className="text-fg-subtle">Save report as</span>
+        <span className="text-fg-subtle">{t("Save report as")}</span>
         {(["html", "json", "txt"] as const).map((f) => (
           <Button key={f} size="sm" variant="ghost" onClick={() => saveAs(f)} disabled={!jobId}>
             <Download size={12} /> {f.toUpperCase()}

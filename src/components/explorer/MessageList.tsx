@@ -6,6 +6,7 @@ import { cn, formatDate, humanBytes, itemTypeLabel } from "@/lib/utils";
 
 const isMailLike = (t: ItemType) => t === "mail" || t === "meetingRequest" || t === "report" || t === "other";
 import { EmptyState, Spinner } from "@/components/ui";
+import { t } from "@/lib/i18n";
 
 const ROW = 54;
 
@@ -135,13 +136,13 @@ export function MessageList({
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-8 shrink-0 items-center gap-1 border-b border-border bg-surface-2 px-2">
         <span className="mr-1 text-[11px] text-fg-subtle">Sort</span>
-        <Header k="date" label="Date" />
-        <Header k="sender" label="From" />
-        <Header k="subject" label="Subject" />
-        <Header k="size" label="Size" />
+        <Header k="date" label={t("Date")} />
+        <Header k="sender" label={t("From")} />
+        <Header k="subject" label={t("Subject")} />
+        <Header k="size" label={t("Size")} />
       </div>
       {items.length === 0 && !loading ? (
-        <EmptyState compact icon={<Mail size={20} />} title={emptyTitle ?? "No messages"} description={emptyDescription ?? "This folder holds no messages the index can see."} />
+        <EmptyState compact icon={<Mail size={20} />} title={emptyTitle ?? t("No messages")} description={emptyDescription ?? t("This folder holds no messages the index can see.")} />
       ) : (
         <div ref={parentRef} className="min-h-0 flex-1 overflow-auto outline-none" tabIndex={0} onKeyDown={keyNav} role="listbox" aria-multiselectable>
           <div style={{ height: virt.getTotalSize(), position: "relative" }}>
@@ -177,7 +178,7 @@ export function MessageList({
                     <div className="flex items-center gap-2">
                       <span className="min-w-0 flex-1 truncate text-[13px]" title={m.senderEmail || m.senderName}>
                         {isMailLike(m.itemType)
-                          ? m.senderName || m.senderEmail || <span className="text-fg-subtle">Unknown sender</span>
+                          ? m.senderName || m.senderEmail || <span className="text-fg-subtle">{t("Unknown sender")}</span>
                           : m.subject}
                       </span>
                       <span className="shrink-0 text-[11px] font-normal text-fg-muted" title={m.dateMs ? new Date(m.dateMs).toLocaleString() : ""}>
@@ -186,8 +187,8 @@ export function MessageList({
                     </div>
                     <div className="flex items-center gap-1.5">
                       {Icon && <Icon size={12} className="shrink-0 text-fg-muted" />}
-                      {m.importance === 2 && <AlertCircle size={12} className="shrink-0 text-danger" aria-label="High importance" />}
-                      {m.importance === 0 && <Flag size={12} className="shrink-0 text-fg-subtle" aria-label="Low importance" />}
+                      {m.importance === 2 && <AlertCircle size={12} className="shrink-0 text-danger" aria-label={t("High importance")} />}
+                      {m.importance === 0 && <Flag size={12} className="shrink-0 text-fg-subtle" aria-label={t("Low importance")} />}
                       {m.subject.startsWith("(unreadable") && <FileWarning size={12} className="shrink-0 text-danger" />}
                       <span className="min-w-0 flex-1 truncate text-[12px] font-normal text-fg-muted">
                         {isMailLike(m.itemType) ? m.subject : itemTypeLabel[m.itemType] + (m.senderName ? ` · ${m.senderName}` : "")}
@@ -207,9 +208,9 @@ export function MessageList({
       <div className="flex h-7 shrink-0 items-center gap-2 border-t border-border bg-surface-2 px-3 text-[11px] text-fg-muted">
         {loading && <Spinner size={12} />}
         <span>
-          {items.length.toLocaleString()} of {total.toLocaleString()} shown
-          {selected.length > 1 && ` · ${selected.length.toLocaleString()} selected`}
-          {unreadable ? ` · ${unreadable} unreadable` : ""}
+          {t("{shown} of {total} shown", { shown: items.length.toLocaleString(), total: total.toLocaleString() })}
+          {selected.length > 1 && " · " + t("{n} selected", { n: selected.length.toLocaleString() })}
+          {unreadable ? " · " + t("{n} unreadable", { n: unreadable }) : ""}
         </span>
       </div>
     </div>

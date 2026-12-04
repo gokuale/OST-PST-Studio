@@ -120,7 +120,7 @@ export interface AttachmentPreview { info: AttachmentInfo; mime: string; base64:
 export interface SavedAttachment { info: AttachmentInfo; path: string }
 export interface ExtractResult { written: SavedAttachment[]; failed: string[]; skippedEmbedded: number }
 export interface Settings {
-  theme: "system" | "light" | "dark"; defaultOutputDir: string | null; defaultExportFormat: ExportFormat;
+  theme: "system" | "light" | "dark"; language: "system" | "en" | "it"; defaultOutputDir: string | null; defaultExportFormat: ExportFormat;
   collision: Collision; maxConcurrentJobs: number; writeAllocationMaps: boolean; validateAfterWrite: boolean;
   blockRemoteContent: boolean; showHtmlBodies: boolean; logVerbosity: string; rememberRecentFiles: boolean;
   restoreSession: boolean; rememberLastFolder: boolean; updateMode: UpdateMode;

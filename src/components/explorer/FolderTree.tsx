@@ -5,6 +5,7 @@ import {
 import type { FolderInfo, FolderKind } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { Checkbox } from "@/components/ui";
+import { t } from "@/lib/i18n";
 
 const ICONS: Record<FolderKind, React.ComponentType<{ size?: number; className?: string }>> = {
   root: Folder,
@@ -112,14 +113,14 @@ export function FolderTree({
               e.stopPropagation();
               toggle(nid);
             }}
-            aria-label={isOpen ? "Collapse" : "Expand"}
+            aria-label={isOpen ? t("Collapse") : t("Expand")}
             tabIndex={-1}
           >
             {isOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
           </button>
           {checked && onCheckedChange && (
             <span onClick={(e) => e.stopPropagation()} className="mr-0.5 flex items-center">
-              <Checkbox checked={checked.has(nid)} onCheckedChange={(v) => onCheckedChange(nid, v)} aria-label={`Select ${f.name}`} />
+              <Checkbox checked={checked.has(nid)} onCheckedChange={(v) => onCheckedChange(nid, v)} aria-label={t("Select {name}", { name: f.name })} />
             </span>
           )}
           <Icon size={14} className={cn("shrink-0", isSel ? "text-accent" : "text-fg-muted")} />
@@ -133,7 +134,7 @@ export function FolderTree({
   };
 
   if (!root && folders.length === 0) {
-    return <p className="p-4 text-xs text-fg-muted">No folders could be read from this file.</p>;
+    return <p className="p-4 text-xs text-fg-muted">{t("No folders could be read from this file.")}</p>;
   }
   return (
     <div role="tree" className="py-1">

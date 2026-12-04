@@ -13,6 +13,7 @@ import * as ContextMenuPrimitive from "@radix-ui/react-context-menu";
 import { cva, type VariantProps } from "class-variance-authority";
 import { Check, ChevronDown, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { t } from "@/lib/i18n";
 
 /* Button */
 const buttonVariants = cva(
@@ -139,7 +140,7 @@ export function DialogContent({ className, children, title, description, wide, .
             )}
           </div>
           <DialogPrimitive.Close asChild>
-            <Button variant="ghost" size="iconSm" aria-label="Close">
+            <Button variant="ghost" size="iconSm" aria-label={t("Close")}>
               <X size={16} />
             </Button>
           </DialogPrimitive.Close>

@@ -7,12 +7,15 @@ import { useApp } from "@/lib/store";
 import { cn, formatDate } from "@/lib/utils";
 import { Button, Card, CardHeader, Spinner } from "@/components/ui";
 import { updateHeadline } from "./UpdateDialog";
+import { t } from "@/lib/i18n";
 
-export const installKindLabel: Record<InstallKind, string> = {
+const INSTALL_KIND: Record<InstallKind, string> = {
   nsis: "Installed with the setup program (per user)",
   msi: "Installed with the MSI package",
   portable: "Portable copy (not installed)",
 };
+
+export const installKindLabel = (kind: InstallKind) => t(INSTALL_KIND[kind]);
 
 const MODES: { value: UpdateMode; title: string; desc: string }[] = [
   {
@@ -44,7 +47,7 @@ function ModeChooser({ value, onChange, portable }: { value: UpdateMode; onChang
     el?.focus();
   };
   return (
-    <div role="radiogroup" aria-label="Update mode" className="grid gap-2">
+    <div role="radiogroup" aria-label={t("Update mode")} className="grid gap-2">
       {MODES.map((m, i) => {
         const checked = m.value === value;
         return (
@@ -66,12 +69,12 @@ function ModeChooser({ value, onChange, portable }: { value: UpdateMode; onChang
             </span>
             <span>
               <span className="block text-[13px] font-medium">
-                {m.title}
-                {m.value === "notify" && <span className="ml-1.5 text-[11px] font-normal text-fg-subtle">default</span>}
+                {t(m.title)}
+                {m.value === "notify" && <span className="ml-1.5 text-[11px] font-normal text-fg-subtle">{t("default")}</span>}
               </span>
               <span className="mt-0.5 block text-xs text-fg-muted">
-                {m.desc}
-                {portable && m.value === "automatic" && " A portable copy is only notified; it never installs anything."}
+                {t(m.desc)}
+                {portable && m.value === "automatic" && " " + t("A portable copy is only notified; it never installs anything.")}
               </span>
             </span>
           </button>
@@ -100,11 +103,11 @@ export function UpdateSettings() {
     try {
       const s = await api.updateCheck();
       setUpdate(s);
-      if (s.state.phase === "upToDate") toast({ tone: "success", title: "You're running the latest version of OST/PST Studio." });
+      if (s.state.phase === "upToDate") toast({ tone: "success", title: t("You're running the latest version of OST/PST Studio.") });
       else if (s.state.phase === "available") openDialog(true);
-      else if (s.state.phase === "failed") toast({ tone: s.state.kind === "signature" ? "danger" : "warning", title: "Could not check for updates", detail: s.state.message });
+      else if (s.state.phase === "failed") toast({ tone: s.state.kind === "signature" ? "danger" : "warning", title: t("Could not check for updates"), detail: s.state.message });
     } catch (e) {
-      toast({ tone: "danger", title: "Could not check for updates", detail: errorMessage(e) });
+      toast({ tone: "danger", title: t("Could not check for updates"), detail: errorMessage(e) });
     } finally {
       setChecking(false);
     }
@@ -113,7 +116,7 @@ export function UpdateSettings() {
   const setMode = (updateMode: UpdateMode) => {
     saveSettings({ ...settings, updateMode })
       .then(() => api.updateStatus().then(setUpdate))
-      .catch((e) => toast({ tone: "danger", title: "Could not save settings", detail: errorMessage(e) }));
+      .catch((e) => toast({ tone: "danger", title: t("Could not save settings"), detail: errorMessage(e) }));
   };
 
   const icon =
@@ -125,50 +128,50 @@ export function UpdateSettings() {
   return (
     <div className="flex flex-col gap-4">
       <Card>
-        <CardHeader title="Software updates" description="New versions come only from the project's published GitHub releases, signed and verified before anything is installed." />
+        <CardHeader title={t("Software updates")} description={t("New versions come only from the project's published GitHub releases, signed and verified before anything is installed.")} />
         <div className="flex items-start gap-3 px-4 py-3">
           <span className="mt-0.5">{icon}</span>
           <div className="min-w-0 flex-1">
-            <p className="text-[13px] font-medium" role="status">{checking ? "Checking for updates" : head.title}</p>
+            <p className="text-[13px] font-medium" role="status">{checking ? t("Checking for updates") : head.title}</p>
             {head.detail && !checking && <p className="mt-0.5 text-xs text-fg-muted">{head.detail}</p>}
             <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-xs">
-              <dt className="text-fg-subtle">Installed version</dt>
+              <dt className="text-fg-subtle">{t("Installed version")}</dt>
               <dd>{status.currentVersion}</dd>
-              <dt className="text-fg-subtle">Installation</dt>
-              <dd>{installKindLabel[status.installKind]}</dd>
-              <dt className="text-fg-subtle">Last successful check</dt>
-              <dd>{status.lastSuccessMs ? formatDate(status.lastSuccessMs, "long") : "Never"}</dd>
+              <dt className="text-fg-subtle">{t("Installation")}</dt>
+              <dd>{installKindLabel(status.installKind)}</dd>
+              <dt className="text-fg-subtle">{t("Last successful check")}</dt>
+              <dd>{status.lastSuccessMs ? formatDate(status.lastSuccessMs, "long") : t("Never")}</dd>
               {status.lastCheckMs && status.lastCheckMs !== status.lastSuccessMs && (
                 <>
-                  <dt className="text-fg-subtle">Last attempt</dt>
-                  <dd>{formatDate(status.lastCheckMs, "long")} (did not complete)</dd>
+                  <dt className="text-fg-subtle">{t("Last attempt")}</dt>
+                  <dd>{formatDate(status.lastCheckMs, "long")} {t("(did not complete)")}</dd>
                 </>
               )}
             </dl>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-2">
             <Button size="sm" variant={info ? "secondary" : "primary"} onClick={checkNow} disabled={checking || st.phase === "checking" || st.phase === "downloading" || st.phase === "verifying" || st.phase === "installing"}>
-              <RefreshCw size={13} /> Check for updates
+              <RefreshCw size={13} /> {t("Check for updates")}
             </Button>
             {info && (
               <Button size="sm" variant="primary" onClick={() => openDialog(true)}>
-                {st.phase === "ready" ? "Restart options" : "View update"}
+                {st.phase === "ready" ? t("Restart options") : t("View update")}
               </Button>
             )}
             <Button size="sm" variant="link" onClick={() => api.openLink("releases").catch(() => {})}>
-              <ExternalLink size={12} /> All releases
+              <ExternalLink size={12} /> {t("All releases")}
             </Button>
           </div>
         </div>
       </Card>
 
       <Card>
-        <CardHeader title="When a new version is released" />
+        <CardHeader title={t("When a new version is released")} />
         <div className="px-4 py-3">
           <ModeChooser value={settings.updateMode} onChange={setMode} portable={status.installKind === "portable"} />
           <p className="mt-3 text-xs text-fg-muted">
-            A check requests one small file from github.com; a download fetches the installer from the same release. Neither request carries anything about your mailboxes, files or use of the application, and there is no telemetry.
-            {status.installKind === "msi" && " MSI installs update with the MSI package, so Windows asks for permission as it did when the application was first installed."}
+            {t("A check requests one small file from github.com; a download fetches the installer from the same release. Neither request carries anything about your mailboxes, files or use of the application, and there is no telemetry.")}
+            {status.installKind === "msi" && " " + t("MSI installs update with the MSI package, so Windows asks for permission as it did when the application was first installed.")}
           </p>
         </div>
       </Card>

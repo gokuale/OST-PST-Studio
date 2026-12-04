@@ -1,6 +1,14 @@
 # OST/PST Studio 0.1.4
 
-A fix for converted and repaired OST files that Outlook would not open without a password.
+A fix for converted and repaired OST files that Outlook would not open without a password,
+and the interface in Italian.
+
+## New
+
+- **Italian.** The whole interface is available in Italian. It follows the Windows display
+  language by default; choose English or Italian under Settings, General, Language.
+  Engine messages inside reports (problems found, notes, validation details) stay in
+  English.
 
 ## Fixed
 
@@ -19,6 +27,12 @@ A fix for converted and repaired OST files that Outlook would not open without a
 
 **A PST made from an OST by an earlier version and asking for a password is not fixed by
 updating.** Convert the original OST again with 0.1.4.
+
+## Security
+
+- Updated the libraries behind the update check to versions with published fixes:
+  `rustls-webpki` 0.103.17, `webpki-root-certs` 1.0.12, `url` 2.5.9, `cookie` 0.18.3
+  (RUSTSEC-2026-0382, -0383, -0592, -0594).
 
 Mailbox reading, export and PST repair are otherwise unchanged from 0.1.3.
 

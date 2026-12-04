@@ -6,6 +6,7 @@ import { Button, Card, CardHeader, PageHeader, Tabs, TabsContent, TabsList, Tabs
 import { SourceField } from "@/components/jobs/FileFields";
 import { JobCard } from "@/components/jobs/JobViews";
 import { ConvertWizard } from "@/pages/Convert";
+import { t } from "@/lib/i18n";
 
 export function RepairPage() {
   const [tab, setTab] = useState("verify");
@@ -15,8 +16,8 @@ export function RepairPage() {
       <Tabs value={tab} onValueChange={setTab} className="flex h-full flex-col">
         <div className="shrink-0 px-6 pt-3">
           <TabsList>
-            <TabsTrigger value="verify">Verify a file</TabsTrigger>
-            <TabsTrigger value="repair">Repair to a new PST</TabsTrigger>
+            <TabsTrigger value="verify">{t("Verify a file")}</TabsTrigger>
+            <TabsTrigger value="repair">{t("Repair to a new PST")}</TabsTrigger>
           </TabsList>
         </div>
         <TabsContent value="verify" className="min-h-0 flex-1 overflow-auto data-[state=inactive]:hidden">
@@ -51,22 +52,22 @@ function VerifyPanel({ initial }: { initial: string | null }) {
       const rec = await api.getJob(id);
       if (rec) upsertJob(rec);
     } catch (e) {
-      toast({ tone: "danger", title: "Could not start verification", detail: errorMessage(e) });
+      toast({ tone: "danger", title: t("Could not start verification"), detail: errorMessage(e) });
     }
   };
 
   return (
     <div>
-      <PageHeader title="Verify a file" description="Check every checksum, cross-check folder tables against the index, and find out what a sweep would recover. Writes nothing." />
+      <PageHeader title={t("Verify a file")} description={t("Check every checksum, cross-check folder tables against the index, and find out what a sweep would recover. Writes nothing.")} />
       <div className="px-6 pb-6">
         <Card className="max-w-3xl p-5">
           <SourceField value={source} onChange={setSource} probe={probe} onProbe={setProbe} />
           <div className="mt-3 flex items-center justify-between">
             <p className="max-w-lg text-xs text-fg-muted">
               <FileSearch size={12} className="mr-1 inline" />
-              Reads the whole file: every block against its checksum, every index page, and the blocks carving finds with no index at all. On a large mailbox this takes a while.
+              {t("Reads the whole file: every block against its checksum, every index page, and the blocks carving finds with no index at all. On a large mailbox this takes a while.")}
             </p>
-            <Button variant="primary" disabled={!probe?.isPstOrOst} onClick={start}><Play size={14} /> Verify</Button>
+            <Button variant="primary" disabled={!probe?.isPstOrOst} onClick={start}><Play size={14} /> {t("Verify")}</Button>
           </div>
         </Card>
         {job && (
@@ -74,14 +75,14 @@ function VerifyPanel({ initial }: { initial: string | null }) {
             <JobCard job={job} defaultOpen />
             {(job.status === "completed" || job.status === "completedWithWarnings") && (
               <p className="mt-2 flex items-center gap-1 text-xs text-fg-muted">
-                <Wrench size={12} /> To write a clean copy, switch to the "Repair to a new PST" tab.
+                <Wrench size={12} /> {t("To write a clean copy, switch to the \"Repair to a new PST\" tab.")}
               </p>
             )}
           </div>
         )}
         {past.length > 0 && (
           <Card className="mt-6 max-w-4xl">
-            <CardHeader title="Earlier verifications this session" />
+            <CardHeader title={t("Earlier verifications this session")} />
             <div className="flex flex-col gap-2 p-3">
               {past.map((j) => <JobCard key={j.id} job={j} />)}
             </div>

@@ -3,10 +3,11 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { Layers, Play, Plus, Trash2, X } from "lucide-react";
 import { api, errorMessage, type Collision, type ExportFormat, type JobKind, type ProbeResult } from "@/lib/api";
 import { useApp } from "@/lib/store";
-import { cn, humanBytes } from "@/lib/utils";
+import { cn, humanBytes, jobStatusLabel } from "@/lib/utils";
 import { Badge, Button, Card, Checkbox, EmptyState, Field, Input, PageHeader, Select } from "@/components/ui";
 import { OutputField } from "@/components/jobs/FileFields";
 import { JobCard } from "@/components/jobs/JobViews";
+import { t } from "@/lib/i18n";
 
 interface QueueItem {
   path: string;
@@ -49,7 +50,7 @@ export function BatchPage() {
     setItems((s) => [...s, ...paths.filter((p) => !s.some((it) => it.path === p)).map((path) => ({ path, probe: probes[paths.indexOf(path)], jobId: null }))]);
   };
   const addFiles = async () => {
-    const picked = await open({ multiple: true, filters: [{ name: "Outlook data files", extensions: ["pst", "ost"] }] });
+    const picked = await open({ multiple: true, filters: [{ name: t("Outlook data files"), extensions: ["pst", "ost"] }] });
     if (!picked) return;
     await addPaths(Array.isArray(picked) ? picked : [picked]);
   };
@@ -61,7 +62,7 @@ export function BatchPage() {
     if (pendingBatchFiles.length === 0) return;
     const files = pendingBatchFiles;
     setPendingBatchFiles([]);
-    void addPaths(files).then(() => toast({ tone: "info", title: `${files.length} file(s) added to the batch`, detail: "Choose the operation, then press Run." }));
+    void addPaths(files).then(() => toast({ tone: "info", title: t("{n} file(s) added to the batch", { n: files.length }), detail: t("Choose the operation, then press Run.") }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingBatchFiles]);
 
@@ -93,7 +94,7 @@ export function BatchPage() {
         const rec = await api.getJob(id);
         if (rec) upsertJob(rec);
       } catch (e) {
-        toast({ tone: "danger", title: `Could not queue ${it.probe.fileName}`, detail: errorMessage(e) });
+        toast({ tone: "danger", title: t("Could not queue {name}", { name: it.probe.fileName }), detail: errorMessage(e) });
       }
     }
     setItems(next);
@@ -110,15 +111,15 @@ export function BatchPage() {
   return (
     <div className="flex h-full flex-col overflow-auto">
       <PageHeader
-        title="Batch Operations"
-        description="Queue several OST or PST files and run the same operation on each. A failure in one file never stops the others."
-        actions={<Button onClick={addFiles}><Plus size={14} /> Add files</Button>}
+        title={t("Batch Operations")}
+        description={t("Queue several OST or PST files and run the same operation on each. A failure in one file never stops the others.")}
+        actions={<Button onClick={addFiles}><Plus size={14} /> {t("Add files")}</Button>}
       />
       <div className="grid gap-4 px-6 pb-6 xl:grid-cols-[1fr_380px]">
         <Card className="flex flex-col">
-          <div className="border-b border-border px-4 py-2 text-[13px] font-semibold">Queue ({items.length})</div>
+          <div className="border-b border-border px-4 py-2 text-[13px] font-semibold">{t("Queue")} ({items.length})</div>
           {items.length === 0 ? (
-            <EmptyState compact icon={<Layers size={20} />} title="No files queued" description="Add OST or PST files. Each becomes its own job with its own report." action={<Button onClick={addFiles}><Plus size={14} /> Add files</Button>} />
+            <EmptyState compact icon={<Layers size={20} />} title={t("No files queued")} description={t("Add OST or PST files. Each becomes its own job with its own report.")} action={<Button onClick={addFiles}><Plus size={14} /> {t("Add files")}</Button>} />
           ) : (
             <div className="divide-y divide-border">
               {items.map((it) => {
@@ -128,21 +129,21 @@ export function BatchPage() {
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-[13px]">{it.probe?.fileName ?? it.path}</div>
                       <div className="truncate text-xs text-fg-subtle">
-                        {it.probe?.isPstOrOst ? `${it.probe.isOst ? "OST" : "PST"} · ${humanBytes(it.probe.sizeBytes)}` : <span className="text-danger">{it.probe?.error ?? "not a PST or OST"}</span>}
+                        {it.probe?.isPstOrOst ? `${it.probe.isOst ? "OST" : "PST"} · ${humanBytes(it.probe.sizeBytes)}` : <span className="text-danger">{it.probe?.error ?? t("not a PST or OST")}</span>}
                       </div>
                     </div>
                     {job ? (
                       <div className="w-56">
                         <div className="flex items-center justify-between text-[11px]">
-                          <Badge tone={job.status === "completed" ? "success" : job.status === "failed" ? "danger" : job.status === "completedWithWarnings" ? "warning" : job.status === "running" ? "accent" : "neutral"}>{job.status}</Badge>
-                          <span className="text-fg-subtle">{job.status === "running" ? job.progress.phase : ""}</span>
+                          <Badge tone={job.status === "completed" ? "success" : job.status === "failed" ? "danger" : job.status === "completedWithWarnings" ? "warning" : job.status === "running" ? "accent" : "neutral"}>{jobStatusLabel[job.status]}</Badge>
+                          <span className="text-fg-subtle">{job.status === "running" ? t(job.progress.phase) : ""}</span>
                         </div>
                         <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-surface-3">
                           <div className={cn("h-full rounded-full", job.status === "failed" ? "bg-danger" : "bg-accent")} style={{ width: `${["queued", "running"].includes(job.status) ? (job.progress.total ? (job.progress.done / job.progress.total) * 100 : 0) : 100}%` }} />
                         </div>
                       </div>
                     ) : (
-                      <Button size="iconSm" variant="ghost" onClick={() => setItems((s) => s.filter((x) => x.path !== it.path))} aria-label="Remove">
+                      <Button size="iconSm" variant="ghost" onClick={() => setItems((s) => s.filter((x) => x.path !== it.path))} aria-label={t("Remove")}>
                         <X size={13} />
                       </Button>
                     )}
@@ -154,9 +155,9 @@ export function BatchPage() {
           {batchJobs.length > 0 && (
             <div className="border-t border-border px-4 py-3 text-xs">
               <div className="flex items-center justify-between">
-                <span>Overall: {done} of {batchJobs.length} finished{failed ? `, ${failed} failed` : ""}</span>
+                <span>{t("Overall: {done} of {total} finished", { done, total: batchJobs.length })}{failed ? t(", {n} failed", { n: failed }) : ""}</span>
                 <Button size="sm" variant="ghost" onClick={() => setItems((s) => s.filter((i) => !i.jobId || ["queued", "running"].includes(jobs.find((j) => j.id === i.jobId)?.status ?? "")))}>
-                  <Trash2 size={12} /> Clear finished
+                  <Trash2 size={12} /> {t("Clear finished")}
                 </Button>
               </div>
               <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-3">
@@ -168,51 +169,51 @@ export function BatchPage() {
 
         <Card className="p-5">
           <div className="flex flex-col gap-4">
-            <Field label="Operation">
+            <Field label={t("Operation")}>
               <Select
                 value={operation}
                 onValueChange={(v) => setOperation(v as typeof operation)}
                 options={[
-                  { value: "convert", label: "Convert to PST", description: "OST or ANSI PST to a validated Unicode PST" },
-                  { value: "repair", label: "Repair to a new PST", description: "Rebuild each file into a clean copy" },
-                  { value: "export", label: "Export entire mailbox", description: "One subfolder per file" },
-                  { value: "verify", label: "Verify only", description: "Writes nothing" },
+                  { value: "convert", label: t("Convert to PST"), description: t("OST or ANSI PST to a validated Unicode PST") },
+                  { value: "repair", label: t("Repair to a new PST"), description: t("Rebuild each file into a clean copy") },
+                  { value: "export", label: t("Export entire mailbox"), description: t("One subfolder per file") },
+                  { value: "verify", label: t("Verify only"), description: t("Writes nothing") },
                 ]}
               />
             </Field>
             {operation === "export" && (
-              <Field label="Export format">
+              <Field label={t("Export format")}>
                 <Select<ExportFormat>
                   value={format}
                   onValueChange={setFormat}
                   options={[
                     { value: "eml", label: "EML" }, { value: "msg", label: "MSG" }, { value: "mbox", label: "MBOX" }, { value: "html", label: "HTML" },
-                    { value: "txt", label: "Plain text" }, { value: "csv", label: "CSV" }, { value: "json", label: "JSON" },
+                    { value: "txt", label: t("Plain text") }, { value: "csv", label: "CSV" }, { value: "json", label: "JSON" },
                   ]}
                 />
               </Field>
             )}
-            {needsDir && <OutputField value={outputDir} onChange={setOutputDir} kind="dir" label="Output folder" hint={operation === "export" ? "A subfolder named after each file is created here." : "Each PST is written here with the source file's name."} />}
-            <Field label="If an output already exists">
-              <Select<Collision> value={collision} onValueChange={setCollision} options={[{ value: "rename", label: "Write beside it with a number" }, { value: "fail", label: "Stop that file and report" }, { value: "overwrite", label: "Replace it" }]} />
+            {needsDir && <OutputField value={outputDir} onChange={setOutputDir} kind="dir" label={t("Output folder")} hint={operation === "export" ? t("A subfolder named after each file is created here.") : t("Each PST is written here with the source file's name.")} />}
+            <Field label={t("If an output already exists")}>
+              <Select<Collision> value={collision} onValueChange={setCollision} options={[{ value: "rename", label: t("Write beside it with a number") }, { value: "fail", label: t("Stop that file and report") }, { value: "overwrite", label: t("Replace it") }]} />
             </Field>
-            <Field label="Concurrent jobs" hint="How many files are processed at once. Disk speed usually matters more than CPU here.">
+            <Field label={t("Concurrent jobs")} hint={t("How many files are processed at once. Disk speed usually matters more than CPU here.")}>
               <Input type="number" min={1} max={8} value={concurrency} onChange={(e) => setConcurrency(Math.max(1, Math.min(8, Number(e.target.value) || 1)))} />
             </Field>
             {(operation === "convert" || operation === "repair") && (
               <div className="flex flex-col gap-2 text-xs">
-                <label className="flex items-center gap-2"><Checkbox checked={validate} onCheckedChange={setValidate} /> Validate each output after writing</label>
-                <label className="flex items-center gap-2"><Checkbox checked={maps} onCheckedChange={setMaps} /> Write valid allocation maps</label>
+                <label className="flex items-center gap-2"><Checkbox checked={validate} onCheckedChange={setValidate} /> {t("Validate each output after writing")}</label>
+                <label className="flex items-center gap-2"><Checkbox checked={maps} onCheckedChange={setMaps} /> {t("Write valid allocation maps")}</label>
               </div>
             )}
-            <label className="flex items-center gap-2 text-xs"><Checkbox checked={salvage} onCheckedChange={setSalvage} /> Salvage mode for every file</label>
-            <Button variant="primary" disabled={!ready} onClick={runAll}><Play size={14} /> Run batch</Button>
+            <label className="flex items-center gap-2 text-xs"><Checkbox checked={salvage} onCheckedChange={setSalvage} /> {t("Salvage mode for every file")}</label>
+            <Button variant="primary" disabled={!ready} onClick={runAll}><Play size={14} /> {t("Run batch")}</Button>
           </div>
         </Card>
       </div>
       {batchJobs.length > 0 && (
         <div className="flex flex-col gap-2 px-6 pb-6">
-          <div className="text-[13px] font-semibold">Job details</div>
+          <div className="text-[13px] font-semibold">{t("Job details")}</div>
           {batchJobs.map((j) => j && <JobCard key={j.id} job={j} />)}
         </div>
       )}

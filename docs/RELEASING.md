@@ -56,6 +56,27 @@ a signature. The repository is https://github.com/wildbondinteractive/OST-PST-St
 The workflow never publishes on its own. If anything in the run looks wrong, delete the
 draft and the tag and fix the source first.
 
+## Releasing from a fork
+
+A fork has neither the Azure signing environment nor the updater key, so `release.yml`
+is skipped there (its job runs only on `wildbondinteractive/OST-PST-Studio`) and
+`.github/workflows/release-fork.yml` takes the same `v<version>` tag instead. It checks
+the tag against the manifests, runs the tests, builds the command-line tool, the
+executable and both installers, and publishes them on the fork's Releases page:
+
+| File | What it is |
+|---|---|
+| `OST-PST-Studio_<version>_x64-setup-unsigned.exe` | NSIS installer, unsigned |
+| `OST-PST-Studio_<version>_x64_en-US-unsigned.msi` | MSI, unsigned |
+| `OST-PST-Studio_<version>_x64-portable-unsigned.exe` | Portable application, unsigned |
+| `ostpst_<version>_x64-unsigned.exe` | Command-line tool, unsigned |
+| `SHA256SUMS.txt` | Checksums of the above |
+
+The release title and the first lines of its notes say the build is unsigned, and the
+notes' code-signing section is left out. No `latest.json` or updater signature is made,
+and installed copies only ever read the official repository's manifest, so a fork release
+never reaches anyone through the in-app updater.
+
 ## The in-app updater
 
 Publishing a release is also what delivers it to installed copies (0.1.3 and later): they

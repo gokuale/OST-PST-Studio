@@ -18,6 +18,8 @@ pub const SESSION_MAX: usize = 5;
 pub struct Settings {
     /// "system", "light" or "dark".
     pub theme: String,
+    /// "system", "en" or "it". "system" follows the Windows display language.
+    pub language: String,
     pub default_output_dir: Option<String>,
     pub default_export_format: ExportFormat,
     pub collision: Collision,
@@ -45,6 +47,7 @@ impl Default for Settings {
     fn default() -> Settings {
         Settings {
             theme: "system".into(),
+            language: "system".into(),
             default_output_dir: None,
             default_export_format: ExportFormat::Eml,
             collision: Collision::Rename,
@@ -83,6 +86,9 @@ impl Settings {
     pub fn normalised(mut self) -> Settings {
         if !matches!(self.theme.as_str(), "system" | "light" | "dark") {
             self.theme = "system".into();
+        }
+        if !matches!(self.language.as_str(), "system" | "en" | "it") {
+            self.language = "system".into();
         }
         self.max_concurrent_jobs = self.max_concurrent_jobs.clamp(1, 8);
         self.message_page_size = self.message_page_size.clamp(50, 2000);
@@ -337,6 +343,22 @@ mod tests {
         assert_eq!(s.update_mode, UpdateMode::Notify);
         assert!(!s.restore_session);
         assert!(s.remember_last_folder);
+    }
+
+    #[test]
+    fn language_defaults_to_system_and_rejects_unknown_values() {
+        assert_eq!(Settings::default().language, "system");
+        for (given, kept) in [("it", "it"), ("en", "en"), ("system", "system"), ("fr", "system")] {
+            let s = Settings {
+                language: given.into(),
+                ..Settings::default()
+            }
+            .normalised();
+            assert_eq!(s.language, kept, "{given}");
+        }
+        // A settings file from 0.1.3 has no language field and still loads.
+        let old: Settings = serde_json::from_str(r#"{"theme":"dark"}"#).unwrap();
+        assert_eq!(old.language, "system");
     }
 
     #[test]

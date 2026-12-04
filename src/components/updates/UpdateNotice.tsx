@@ -9,6 +9,7 @@ import { api, errorMessage, updateInfoOf } from "@/lib/api";
 import { useApp } from "@/lib/store";
 import { Button } from "@/components/ui";
 import { updateHeadline } from "./UpdateDialog";
+import { t } from "@/lib/i18n";
 
 export function UpdateNotice() {
   const status = useApp((s) => s.update);
@@ -32,25 +33,25 @@ export function UpdateNotice() {
   const head = updateHeadline(status);
 
   return (
-    <div role="region" aria-label="Software update" className="absolute bottom-4 left-4 z-30 w-80 rounded-lg border border-border bg-surface p-3 shadow-xl">
+    <div role="region" aria-label={t("Software update")} className="absolute bottom-4 left-4 z-30 w-80 rounded-lg border border-border bg-surface p-3 shadow-xl">
       <div className="flex items-start gap-2.5">
         <ArrowUpCircle size={18} className="mt-0.5 shrink-0 text-accent" />
         <div className="min-w-0 flex-1">
           <p className="text-[13px] font-semibold">{head.title}</p>
-          <p className="mt-0.5 text-xs text-fg-muted">{head.detail ?? `You have ${status.currentVersion}.`}</p>
+          <p className="mt-0.5 text-xs text-fg-muted">{head.detail ?? t("You have {version}.", { version: status.currentVersion })}</p>
         </div>
-        <button className="rounded p-0.5 text-fg-subtle hover:bg-surface-3 hover:text-fg" aria-label="Dismiss" onClick={() => setDismissed(key)}>
+        <button className="rounded p-0.5 text-fg-subtle hover:bg-surface-3 hover:text-fg" aria-label={t("Dismiss")} onClick={() => setDismissed(key)}>
           <X size={14} />
         </button>
       </div>
       <div className="mt-3 flex justify-end gap-2">
         {st.phase !== "failed" && (
-          <Button size="sm" variant="ghost" onClick={() => api.updateRemindLater().then(setUpdate).catch((e) => toast({ tone: "danger", title: "Update", detail: errorMessage(e) }))}>
-            Later
+          <Button size="sm" variant="ghost" onClick={() => api.updateRemindLater().then(setUpdate).catch((e) => toast({ tone: "danger", title: t("Update"), detail: errorMessage(e) }))}>
+            {t("Later")}
           </Button>
         )}
         <Button size="sm" variant="primary" onClick={() => openDialog(true)}>
-          {st.phase === "ready" ? "Restart options" : "Details"}
+          {st.phase === "ready" ? t("Restart options") : t("Details")}
         </Button>
       </div>
     </div>

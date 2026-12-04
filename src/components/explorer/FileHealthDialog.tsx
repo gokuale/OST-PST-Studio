@@ -4,6 +4,7 @@ import { api, errorMessage, type OpenedMailbox } from "@/lib/api";
 import { useApp } from "@/lib/store";
 import { healthLabel, healthTone, hex, humanBytes } from "@/lib/utils";
 import { Badge, Button, Dialog, DialogContent } from "@/components/ui";
+import { t } from "@/lib/i18n";
 
 export function FileHealthDialog({ open, onOpenChange, mailbox }: { open: boolean; onOpenChange: (o: boolean) => void; mailbox: OpenedMailbox }) {
   const info = mailbox.info;
@@ -17,34 +18,34 @@ export function FileHealthDialog({ open, onOpenChange, mailbox }: { open: boolea
     if (!path) return;
     try {
       await api.exportStructureJson(mailbox.id, path);
-      toast({ tone: "success", title: "Structure exported", detail: path });
+      toast({ tone: "success", title: t("Structure exported"), detail: path });
     } catch (e) {
-      toast({ tone: "danger", title: "Export failed", detail: errorMessage(e) });
+      toast({ tone: "danger", title: t("Export failed"), detail: errorMessage(e) });
     }
   };
 
   const rows: [string, React.ReactNode][] = [
-    ["Path", <span className="selectable break-all">{info.path}</span>],
-    ["Type", `${info.isOst ? "OST (Outlook offline store)" : "PST (personal folders)"}`],
-    ["Layout", info.format === "ansi" ? "ANSI, Outlook 97 to 2002, 32-bit ids" : info.format === "unicode4k" ? "Unicode, 4K pages, compressed blocks (Outlook 2013 and later OST)" : "Unicode, 512-byte pages"],
-    ["Format version", String(info.formatVersion)],
-    ["Block encoding", info.encoding],
-    ["Size", `${humanBytes(info.sizeBytes)} on disk, ${humanBytes(info.declaredBytes)} declared in the header`],
-    ["Allocation maps", info.amapValid ? "marked valid" : "marked invalid (the file was not closed cleanly)"],
-    ["Index", info.indexSource === "header" ? "read from the header's B-trees" : "recovered by sweeping the file"],
-    ["Contents", `${info.folderCount.toLocaleString()} folders, ${info.messageCount.toLocaleString()} messages, ${info.nodeCount.toLocaleString()} nodes, ${info.blockCount.toLocaleString()} blocks`],
+    [t("Path"), <span className="selectable break-all">{info.path}</span>],
+    [t("Type"), info.isOst ? t("OST (Outlook offline store)") : t("PST (personal folders)")],
+    [t("Layout"), info.format === "ansi" ? t("ANSI, Outlook 97 to 2002, 32-bit ids") : info.format === "unicode4k" ? t("Unicode, 4K pages, compressed blocks (Outlook 2013 and later OST)") : t("Unicode, 512-byte pages")],
+    [t("Format version"), String(info.formatVersion)],
+    [t("Block encoding"), info.encoding],
+    [t("Size"), t("{disk} on disk, {declared} declared in the header", { disk: humanBytes(info.sizeBytes), declared: humanBytes(info.declaredBytes) })],
+    [t("Allocation maps"), info.amapValid ? t("marked valid") : t("marked invalid (the file was not closed cleanly)")],
+    [t("Index"), info.indexSource === "header" ? t("read from the header's B-trees") : t("recovered by sweeping the file")],
+    [t("Contents"), t("{folders} folders, {messages} messages, {nodes} nodes, {blocks} blocks", { folders: info.folderCount.toLocaleString(), messages: info.messageCount.toLocaleString(), nodes: info.nodeCount.toLocaleString(), blocks: info.blockCount.toLocaleString() })],
   ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent title={info.fileName} description="What the file is, and what is wrong with it" wide>
+      <DialogContent title={info.fileName} description={t("What the file is, and what is wrong with it")} wide>
         <div className="flex items-center gap-2">
           <Badge tone={healthTone[info.health]}>{healthLabel[info.health]}</Badge>
           <span className="text-xs text-fg-muted">
-            {info.health === "healthy" && "Header, index and every structure read so far check out."}
-            {info.health === "damaged" && "The file opened from its own index, but problems were found along the way."}
-            {info.health === "recovered" && "The header's index was unusable. Contents were recovered by sweeping surviving pages and carving blocks."}
-            {info.health === "critical" && "Essential structures are missing. Export is the way to get the mail out."}
+            {info.health === "healthy" && t("Header, index and every structure read so far check out.")}
+            {info.health === "damaged" && t("The file opened from its own index, but problems were found along the way.")}
+            {info.health === "recovered" && t("The header's index was unusable. Contents were recovered by sweeping surviving pages and carving blocks.")}
+            {info.health === "critical" && t("Essential structures are missing. Export is the way to get the mail out.")}
           </span>
         </div>
         <table className="mt-3 w-full text-xs">
@@ -61,29 +62,29 @@ export function FileHealthDialog({ open, onOpenChange, mailbox }: { open: boolea
         {info.essentialsMissing.length > 0 && (
           <div className="mt-3 flex items-start gap-2 rounded-md border border-danger/40 bg-danger-soft p-3 text-xs text-danger">
             <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-            <div>Missing: {info.essentialsMissing.join(", ")}. A PST written from this file will not open in Outlook.</div>
+            <div>{t("Missing: {list}. A PST written from this file will not open in Outlook.", { list: info.essentialsMissing.join(", ") })}</div>
           </div>
         )}
 
         {info.recovery && (
           <div className="mt-3 rounded-md border border-border bg-surface-2 p-3 text-xs">
-            <div className="mb-1 font-semibold">Recovery</div>
+            <div className="mb-1 font-semibold">{t("Recovery")}</div>
             <div className="text-fg-muted">
-              {info.recovery.pagesScanned.toLocaleString()} pages swept: {info.recovery.nbtPages} node pages and {info.recovery.bbtPages} block pages survived, {info.recovery.damagedPages} failed their checksum.
-              {info.recovery.carvedBlocks > 0 && ` ${info.recovery.carvedBlocks.toLocaleString()} blocks carved out of the file with no index at all.`}
-              {" "}{info.recovery.sweptNodes.toLocaleString()} nodes recovered; {info.recovery.superseded} superseded entries ignored, {info.recovery.unresolved} unresolved.
+              {t("{pages} pages swept: {nbt} node pages and {bbt} block pages survived, {damaged} failed their checksum.", { pages: info.recovery.pagesScanned.toLocaleString(), nbt: info.recovery.nbtPages, bbt: info.recovery.bbtPages, damaged: info.recovery.damagedPages })}
+              {info.recovery.carvedBlocks > 0 && " " + t("{n} blocks carved out of the file with no index at all.", { n: info.recovery.carvedBlocks.toLocaleString() })}
+              {" "}{t("{nodes} nodes recovered; {superseded} superseded entries ignored, {unresolved} unresolved.", { nodes: info.recovery.sweptNodes.toLocaleString(), superseded: info.recovery.superseded, unresolved: info.recovery.unresolved })}
             </div>
             {info.recovery.stale.length > 0 && (
               <div className="mt-2">
-                <div className="font-medium text-warning">{info.recovery.stale.length} node(s) recovered at a revision that cannot be confirmed</div>
+                <div className="font-medium text-warning">{t("{n} node(s) recovered at a revision that cannot be confirmed", { n: info.recovery.stale.length })}</div>
                 <ul className="mt-1 max-h-32 overflow-auto font-mono text-[11px] text-fg-muted">
                   {info.recovery.stale.slice(0, 50).map((s) => (
                     <li key={s.nid}>
-                      {hex(s.nid)}: {s.versions} revision(s){s.dangling ? ", data block missing" : ""}
+                      {hex(s.nid)}: {t("{n} revision(s)", { n: s.versions })}{s.dangling ? t(", data block missing") : ""}
                     </li>
                   ))}
                 </ul>
-                <p className="mt-1 text-fg-subtle">These read normally but may be an older copy. Nothing in the file says which.</p>
+                <p className="mt-1 text-fg-subtle">{t("These read normally but may be an older copy. Nothing in the file says which.")}</p>
               </div>
             )}
           </div>
@@ -92,7 +93,7 @@ export function FileHealthDialog({ open, onOpenChange, mailbox }: { open: boolea
         <div className="mt-3">
           <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold">
             {info.warnings.length === 0 ? <CheckCircle2 size={14} className="text-success" /> : <AlertTriangle size={14} className="text-warning" />}
-            {info.warnings.length === 0 ? "No structural damage found" : `${info.problemCount} problem(s) found${info.problemCount > info.warnings.length ? `, ${info.warnings.length} listed` : ""}`}
+            {info.warnings.length === 0 ? t("No structural damage found") : t("{n} problem(s) found", { n: info.problemCount }) + (info.problemCount > info.warnings.length ? t(", {n} listed", { n: info.warnings.length }) : "")}
           </div>
           {info.warnings.length > 0 && (
             <ul className="max-h-48 overflow-auto rounded-md border border-border bg-surface-2 p-2 text-[11px] selectable">
@@ -104,19 +105,19 @@ export function FileHealthDialog({ open, onOpenChange, mailbox }: { open: boolea
         </div>
 
         <div className="mt-3 rounded-md border border-border p-3 text-xs">
-          <div className="mb-1 font-semibold">Node types</div>
+          <div className="mb-1 font-semibold">{t("Node types")}</div>
           <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 font-mono text-[11px] text-fg-muted md:grid-cols-3">
-            {info.nodeTypes.map((t) => (
-              <div key={t.nidType} className="flex justify-between gap-2">
-                <span className="truncate">0x{t.nidType.toString(16).padStart(2, "0")} {t.name}</span>
-                <span>{t.count.toLocaleString()}</span>
+            {info.nodeTypes.map((nt) => (
+              <div key={nt.nidType} className="flex justify-between gap-2">
+                <span className="truncate">0x{nt.nidType.toString(16).padStart(2, "0")} {nt.name}</span>
+                <span>{nt.count.toLocaleString()}</span>
               </div>
             ))}
           </div>
         </div>
 
         <div className="mt-4 flex flex-wrap items-center gap-2">
-          <Button size="sm" onClick={exportJson}><FileJson size={13} /> Export structure as JSON</Button>
+          <Button size="sm" onClick={exportJson}><FileJson size={13} /> {t("Export structure as JSON")}</Button>
           <Button
             size="sm"
             onClick={() => {
@@ -125,7 +126,7 @@ export function FileHealthDialog({ open, onOpenChange, mailbox }: { open: boolea
               onOpenChange(false);
             }}
           >
-            <Info size={13} /> Verify or repair
+            <Info size={13} /> {t("Verify or repair")}
           </Button>
           {info.indexSource === "header" && (
             <Button
@@ -135,13 +136,13 @@ export function FileHealthDialog({ open, onOpenChange, mailbox }: { open: boolea
                 onOpenChange(false);
                 try {
                   await openMailbox(info.path, true);
-                  toast({ tone: "info", title: "Reopened in salvage mode", detail: "The header's index was ignored and rebuilt by sweeping. Deleted items whose entries survived may now appear." });
+                  toast({ tone: "info", title: t("Reopened in salvage mode"), detail: t("The header's index was ignored and rebuilt by sweeping. Deleted items whose entries survived may now appear.") });
                 } catch (e) {
-                  toast({ tone: "danger", title: "Salvage open failed", detail: errorMessage(e) });
+                  toast({ tone: "danger", title: t("Salvage open failed"), detail: errorMessage(e) });
                 }
               }}
             >
-              Reopen in salvage mode
+              {t("Reopen in salvage mode")}
             </Button>
           )}
         </div>

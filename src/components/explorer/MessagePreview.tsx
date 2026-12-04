@@ -7,6 +7,7 @@ import { api, errorMessage, type AttachmentInfo, type AttachmentPreview, type Me
 import { useApp } from "@/lib/store";
 import { cn, formatDate, hex, humanBytes, itemTypeLabel } from "@/lib/utils";
 import { Badge, Button, Dialog, DialogContent, EmptyState, Spinner, Tabs, TabsContent, TabsList, TabsTrigger, Tooltip } from "@/components/ui";
+import { t } from "@/lib/i18n";
 
 /// The HTML body is shown in a sandboxed iframe: no scripts, no forms, no navigation,
 /// and a Content-Security-Policy inside the frame that blocks every remote fetch unless
@@ -63,7 +64,7 @@ export function MessagePreview({ mailboxId, nid, onOpenEmbedded }: { mailboxId: 
   const hasRemote = useMemo(() => !!detail?.bodyHtml && /\b(src|href)\s*=\s*["']?\s*https?:/i.test(detail.bodyHtml), [detail]);
 
   if (nid == null) {
-    return <EmptyState icon={<Mail size={22} />} title="No message selected" description="Select a message to read it here. Bodies are rendered in a sandbox with scripts disabled and remote content blocked." />;
+    return <EmptyState icon={<Mail size={22} />} title={t("No message selected")} description={t("Select a message to read it here. Bodies are rendered in a sandbox with scripts disabled and remote content blocked.")} />;
   }
   if (loading && !detail) {
     return (
@@ -73,30 +74,30 @@ export function MessagePreview({ mailboxId, nid, onOpenEmbedded }: { mailboxId: 
     );
   }
   if (error) {
-    return <EmptyState icon={<AlertTriangle size={22} />} title="This message could not be read" description={error} />;
+    return <EmptyState icon={<AlertTriangle size={22} />} title={t("This message could not be read")} description={error} />;
   }
   if (!detail) return null;
   const s = detail.summary;
 
   const saveAttachment = async (a: AttachmentInfo) => {
     try {
-      const dest = await save({ defaultPath: a.name, title: "Save attachment" });
+      const dest = await save({ defaultPath: a.name, title: t("Save attachment") });
       if (!dest) return;
       const r = await api.saveAttachment(mailboxId, nid, a.nid, dest);
-      toast({ tone: "success", title: "Attachment saved", detail: r.path });
+      toast({ tone: "success", title: t("Attachment saved"), detail: r.path });
     } catch (e) {
-      toast({ tone: "danger", title: "Could not save the attachment", detail: errorMessage(e) });
+      toast({ tone: "danger", title: t("Could not save the attachment"), detail: errorMessage(e) });
     }
   };
   const saveAll = async () => {
     try {
-      const dir = await openDialog({ directory: true, title: "Save all attachments to" });
+      const dir = await openDialog({ directory: true, title: t("Save all attachments to") });
       if (!dir || Array.isArray(dir)) return;
       const r = await api.extractAttachments(mailboxId, [nid], dir);
-      toast({ tone: r.failed.length ? "warning" : "success", title: `${r.written.length} attachment(s) saved`, detail: r.failed.join("\n") || dir });
+      toast({ tone: r.failed.length ? "warning" : "success", title: t("{n} attachment(s) saved", { n: r.written.length }), detail: r.failed.join("\n") || dir });
       if (r.written.length) void revealItemInDir(r.written[0].path);
     } catch (e) {
-      toast({ tone: "danger", title: "Could not save attachments", detail: errorMessage(e) });
+      toast({ tone: "danger", title: t("Could not save attachments"), detail: errorMessage(e) });
     }
   };
 
@@ -105,31 +106,31 @@ export function MessagePreview({ mailboxId, nid, onOpenEmbedded }: { mailboxId: 
       <div className="shrink-0 border-b border-border px-4 pt-3 pb-2 selectable">
         <div className="flex items-start gap-2">
           <h2 className="min-w-0 flex-1 text-[15px] font-semibold leading-snug">{s.subject}</h2>
-          {s.recovered && <Badge tone="warning">recovered, not in the folder's table</Badge>}
+          {s.recovered && <Badge tone="warning">{t("recovered, not in the folder's table")}</Badge>}
           <Badge tone="neutral">{itemTypeLabel[s.itemType]}</Badge>
         </div>
         <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs">
-          {(s.senderName || s.senderEmail) && <dt className="text-fg-subtle">From</dt>}
+          {(s.senderName || s.senderEmail) && <dt className="text-fg-subtle">{t("From")}</dt>}
           {(s.senderName || s.senderEmail) && <dd className="truncate">
             {s.senderName}
             {s.senderEmail && <span className="text-fg-muted"> &lt;{s.senderEmail}&gt;</span>}
             {detail.senderRepresentingName && detail.senderRepresentingName !== s.senderName && (
-              <span className="text-fg-muted"> on behalf of {detail.senderRepresentingName}</span>
+              <span className="text-fg-muted"> {t("on behalf of {name}", { name: detail.senderRepresentingName })}</span>
             )}
           </dd>}
           {[1, 2, 3].map((k) => {
             const list = detail.recipients.filter((r) => r.kind === k);
-            const label = k === 1 ? "To" : k === 2 ? "Cc" : "Bcc";
+            const label = k === 1 ? t("To") : k === 2 ? t("Cc") : t("Bcc");
             if (list.length === 0 && !(k === 1 && s.displayTo)) return null;
             return (
               <RecipientRow key={k} label={label} value={list.length ? list.map((r) => (r.email && r.name ? `${r.name} <${r.email}>` : r.email || r.name)).join(", ") : s.displayTo} />
             );
           })}
-          <dt className="text-fg-subtle">Date</dt>
+          <dt className="text-fg-subtle">{t("Date")}</dt>
           <dd>
-            {formatDate(detail.receivedMs ?? detail.sentMs ?? s.dateMs, "long") || <span className="text-fg-subtle">no timestamp in the file</span>}
+            {formatDate(detail.receivedMs ?? detail.sentMs ?? s.dateMs, "long") || <span className="text-fg-subtle">{t("no timestamp in the file")}</span>}
             {detail.sentMs && detail.receivedMs && detail.sentMs !== detail.receivedMs && (
-              <span className="text-fg-muted"> · sent {formatDate(detail.sentMs, "long")}</span>
+              <span className="text-fg-muted"> · {t("sent {when}", { when: formatDate(detail.sentMs, "long") })}</span>
             )}
           </dd>
           {detail.extra.map(([k, v]) => (
@@ -152,7 +153,7 @@ export function MessagePreview({ mailboxId, nid, onOpenEmbedded }: { mailboxId: 
             ))}
             {detail.attachments.filter((a) => !a.isEmbeddedMessage).length > 1 && (
               <Button size="sm" variant="ghost" onClick={saveAll}>
-                <FolderDown size={13} /> Save all
+                <FolderDown size={13} /> {t("Save all")}
               </Button>
             )}
           </div>
@@ -169,16 +170,16 @@ export function MessagePreview({ mailboxId, nid, onOpenEmbedded }: { mailboxId: 
       <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center justify-between border-b border-border px-2">
           <TabsList className="border-0">
-            <TabsTrigger value="body">Message</TabsTrigger>
-            {detail.bodyHtml && detail.bodyText && <TabsTrigger value="text">Plain text</TabsTrigger>}
-            {detail.transportHeaders && <TabsTrigger value="headers">Headers</TabsTrigger>}
+            <TabsTrigger value="body">{t("Message")}</TabsTrigger>
+            {detail.bodyHtml && detail.bodyText && <TabsTrigger value="text">{t("Plain text")}</TabsTrigger>}
+            {detail.transportHeaders && <TabsTrigger value="headers">{t("Headers")}</TabsTrigger>}
             <TabsTrigger value="props">Properties ({detail.properties.length})</TabsTrigger>
           </TabsList>
           {detail.bodyHtml && hasRemote && (
-            <Tooltip content={allowRemote ? "Remote images are loading for this message" : "Remote images are blocked. Loading them tells the sender's server you opened this message."}>
+            <Tooltip content={allowRemote ? t("Remote images are loading for this message") : t("Remote images are blocked. Loading them tells the sender's server you opened this message.")}>
               <Button size="sm" variant={allowRemote ? "subtle" : "ghost"} onClick={() => setAllowRemote((v) => !v)}>
                 {allowRemote ? <ShieldAlert size={13} className="text-warning" /> : <Shield size={13} />}
-                {allowRemote ? "Remote content on" : "Load remote content"}
+                {allowRemote ? t("Remote content on") : t("Load remote content")}
               </Button>
             </Tooltip>
           )}
@@ -186,7 +187,7 @@ export function MessagePreview({ mailboxId, nid, onOpenEmbedded }: { mailboxId: 
         <TabsContent value="body" className="min-h-0 flex-1 overflow-hidden data-[state=inactive]:hidden">
           {detail.bodyHtml && (settings?.showHtmlBodies ?? true) ? (
             <iframe
-              title="Message body"
+              title={t("Message body")}
               sandbox=""
               referrerPolicy="no-referrer"
               srcDoc={frameDoc ?? ""}
@@ -195,7 +196,7 @@ export function MessagePreview({ mailboxId, nid, onOpenEmbedded }: { mailboxId: 
           ) : detail.bodyText ? (
             <pre className="h-full overflow-auto whitespace-pre-wrap break-words px-4 py-3 font-sans text-[13px] selectable">{detail.bodyText}</pre>
           ) : (
-            <EmptyState compact icon={<FileText size={18} />} title="No body" description="This item has no text or HTML body." />
+            <EmptyState compact icon={<FileText size={18} />} title={t("No body")} description={t("This item has no text or HTML body.")} />
           )}
         </TabsContent>
         <TabsContent value="text" className="min-h-0 flex-1 overflow-auto data-[state=inactive]:hidden">
@@ -212,7 +213,7 @@ export function MessagePreview({ mailboxId, nid, onOpenEmbedded }: { mailboxId: 
 
       <Dialog open={!!attachment} onOpenChange={(o) => !o && setAttachment(null)}>
         {attachment && (
-          <DialogContent title={attachment.name} description={`${attachment.mime} · ${humanBytes(attachment.size)}${attachment.isEmbeddedMessage ? " · embedded message" : ""}`} wide>
+          <DialogContent title={attachment.name} description={`${attachment.mime} · ${humanBytes(attachment.size)}${attachment.isEmbeddedMessage ? " · " + t("embedded message") : ""}`} wide>
             <AttachmentView mailboxId={mailboxId} nid={nid} a={attachment} onSave={() => saveAttachment(attachment)} onOpenEmbedded={onOpenEmbedded} />
           </DialogContent>
         )}
@@ -241,24 +242,24 @@ export function PropertyTable({ properties, nid }: { properties: MessageDetail["
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-1.5 text-xs">
         <Braces size={13} className="text-fg-muted" />
-        <span className="text-fg-muted">Node {hex(nid)} · {properties.length} properties as stored</span>
-        <input className="ml-auto h-6 w-48 rounded border border-border-strong bg-surface px-2 text-xs selectable" placeholder="Filter" value={filter} onChange={(e) => setFilter(e.target.value)} />
+        <span className="text-fg-muted">{t("Node {nid} · {n} properties as stored", { nid: hex(nid), n: properties.length })}</span>
+        <input className="ml-auto h-6 w-48 rounded border border-border-strong bg-surface px-2 text-xs selectable" placeholder={t("Filter")} value={filter} onChange={(e) => setFilter(e.target.value)} />
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
         <table className="ring-table w-full text-[11px] selectable">
           <thead className="text-left text-fg-subtle">
             <tr>
-              <th className="px-3 py-1 font-medium">Tag</th>
-              <th className="px-2 py-1 font-medium">Name</th>
-              <th className="px-2 py-1 font-medium">Type</th>
-              <th className="px-2 py-1 font-medium">Value</th>
+              <th className="px-3 py-1 font-medium">{t("Tag")}</th>
+              <th className="px-2 py-1 font-medium">{t("Name")}</th>
+              <th className="px-2 py-1 font-medium">{t("Type")}</th>
+              <th className="px-2 py-1 font-medium">{t("Value")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border font-mono">
             {rows.map((p) => (
               <tr key={p.tag} className="align-top hover:bg-surface-2">
                 <td className="whitespace-nowrap px-3 py-1 text-fg-muted">0x{p.tag.toString(16).toUpperCase().padStart(4, "0")}</td>
-                <td className="whitespace-nowrap px-2 py-1 font-sans">{p.name ?? <span className="text-fg-subtle">(unnamed)</span>}</td>
+                <td className="whitespace-nowrap px-2 py-1 font-sans">{p.name ?? <span className="text-fg-subtle">{t("(unnamed)")}</span>}</td>
                 <td className="whitespace-nowrap px-2 py-1 font-sans text-fg-muted">{p.typeName}</td>
                 <td className="max-w-[520px] break-all px-2 py-1">{p.value.length > 400 ? p.value.slice(0, 400) + "…" : p.value}</td>
               </tr>
@@ -288,13 +289,13 @@ function AttachmentView({ mailboxId, nid, a, onSave, onOpenEmbedded }: { mailbox
     return (
       <div className="text-xs">
         <p className="font-semibold">{embedded.summary.subject}</p>
-        <p className="text-fg-muted">From {embedded.summary.senderName || embedded.summary.senderEmail || "unknown"} · {formatDate(embedded.summary.dateMs, "long")}</p>
+        <p className="text-fg-muted">{t("From {who}", { who: embedded.summary.senderName || embedded.summary.senderEmail || t("unknown") })} · {formatDate(embedded.summary.dateMs, "long")}</p>
         <pre className="mt-3 max-h-[50vh] overflow-auto whitespace-pre-wrap rounded-md bg-surface-2 p-3 font-sans selectable">
           {embedded.bodyText ?? (embedded.bodyHtml ? DOMPurify.sanitize(embedded.bodyHtml, { ALLOWED_TAGS: [] }) : "(no body)")}
         </pre>
         {onOpenEmbedded && (
           <Button className="mt-3" onClick={() => onOpenEmbedded(embedded)}>
-            <Code2 size={13} /> Show properties
+            <Code2 size={13} /> {t("Show properties")}
           </Button>
         )}
       </div>
@@ -309,7 +310,7 @@ function AttachmentView({ mailboxId, nid, a, onSave, onOpenEmbedded }: { mailbox
         <pre className="max-h-[55vh] overflow-auto whitespace-pre-wrap rounded-md bg-surface-2 p-3 font-mono text-[11px] selectable">{preview.text}</pre>
       ) : (
         <div className="rounded-md bg-surface-2 p-4 text-xs text-fg-muted">
-          {preview.tooLarge ? "Too large to preview here. Save it to open it with another program." : "No preview for this type. Save it to open it with another program. Attachments are never executed by OST/PST Studio."}
+          {preview.tooLarge ? t("Too large to preview here. Save it to open it with another program.") : t("No preview for this type. Save it to open it with another program. Attachments are never executed by OST/PST Studio.")}
         </div>
       )}
       <div className="flex items-center justify-between text-[11px] text-fg-muted">
@@ -317,7 +318,7 @@ function AttachmentView({ mailboxId, nid, a, onSave, onOpenEmbedded }: { mailbox
         <div className="flex items-center gap-2">
           {a.mime.startsWith("image/") && <Globe size={12} />}
           <Button variant="primary" size="sm" onClick={onSave}>
-            <Download size={13} /> Save as…
+            <Download size={13} /> {t("Save as…")}
           </Button>
         </div>
       </div>

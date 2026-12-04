@@ -1,6 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import type { FolderKind, HealthStatus, ItemType, JobKind, JobStatus } from "./api";
+import { locale, t, tc } from "./i18n";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -15,7 +16,8 @@ export function humanBytes(n: number | null | undefined): string {
     v /= 1024;
     i++;
   }
-  return i === 0 ? `${n} bytes` : `${v.toFixed(v < 10 ? 2 : 1)} ${units[i]}`;
+  if (i === 0) return `${n} ${t("bytes")}`;
+  return `${v.toLocaleString(locale(), { minimumFractionDigits: v < 10 ? 2 : 1, maximumFractionDigits: v < 10 ? 2 : 1 })} ${units[i]}`;
 }
 
 export function formatDate(ms: number | null | undefined, opts: "short" | "long" = "short"): string {
@@ -23,13 +25,13 @@ export function formatDate(ms: number | null | undefined, opts: "short" | "long"
   const d = new Date(ms);
   if (Number.isNaN(d.getTime())) return "";
   if (opts === "long") {
-    return d.toLocaleString(undefined, { dateStyle: "full", timeStyle: "short" });
+    return d.toLocaleString(locale(), { dateStyle: "full", timeStyle: "short" });
   }
   const now = new Date();
   const sameDay = d.toDateString() === now.toDateString();
-  if (sameDay) return d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  if (sameDay) return d.toLocaleTimeString(locale(), { hour: "2-digit", minute: "2-digit" });
   const sameYear = d.getFullYear() === now.getFullYear();
-  return d.toLocaleDateString(undefined, sameYear ? { month: "short", day: "numeric" } : { year: "numeric", month: "short", day: "numeric" });
+  return d.toLocaleDateString(locale(), sameYear ? { month: "short", day: "numeric" } : { year: "numeric", month: "short", day: "numeric" });
 }
 
 export function formatDuration(ms: number): string {
@@ -53,12 +55,24 @@ export function hex(n: number): string {
   return "0x" + n.toString(16).toUpperCase();
 }
 
-export const healthLabel: Record<HealthStatus, string> = {
+/// A label table whose values are translated each time one is read, so the tables can
+/// stay module constants and still follow the interface language.
+function translated<T extends Record<string, string>>(table: T, context?: string): T {
+  return new Proxy(table, {
+    get: (o, k) => {
+      if (typeof k !== "string" || !(k in o)) return Reflect.get(o, k);
+      const v = o[k as keyof T] as string;
+      return context ? tc(context, v) : t(v);
+    },
+  });
+}
+
+export const healthLabel: Record<HealthStatus, string> = translated({
   healthy: "Healthy",
   damaged: "Damaged",
   recovered: "Recovered",
   critical: "Critical",
-};
+});
 
 export const healthTone: Record<HealthStatus, "success" | "warning" | "danger" | "neutral"> = {
   healthy: "success",
@@ -67,24 +81,24 @@ export const healthTone: Record<HealthStatus, "success" | "warning" | "danger" |
   critical: "danger",
 };
 
-export const jobStatusLabel: Record<JobStatus, string> = {
+export const jobStatusLabel: Record<JobStatus, string> = translated({
   queued: "Queued",
   running: "Running",
   completed: "Completed",
   completedWithWarnings: "Completed with warnings",
   failed: "Failed",
   cancelled: "Cancelled",
-};
+});
 
-export const jobKindLabel: Record<JobKind, string> = {
+export const jobKindLabel: Record<JobKind, string> = translated({
   convert: "Convert",
   repair: "Repair",
   export: "Export",
   verify: "Verify",
   extractAttachments: "Extract attachments",
-};
+}, "job");
 
-export const itemTypeLabel: Record<ItemType, string> = {
+export const itemTypeLabel: Record<ItemType, string> = translated({
   mail: "Mail",
   appointment: "Appointment",
   contact: "Contact",
@@ -95,7 +109,7 @@ export const itemTypeLabel: Record<ItemType, string> = {
   meetingRequest: "Meeting",
   report: "Report",
   other: "Other",
-};
+});
 
 export const folderKindOrder: FolderKind[] = [
   "inbox", "drafts", "sentItems", "outbox", "deletedItems", "junkEmail", "archive",
@@ -103,5 +117,5 @@ export const folderKindOrder: FolderKind[] = [
 ];
 
 export function pluralize(n: number, word: string, plural = word + "s") {
-  return `${n.toLocaleString()} ${n === 1 ? word : plural}`;
+  return `${n.toLocaleString(locale())} ${t(n === 1 ? word : plural)}`;
 }

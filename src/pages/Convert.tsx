@@ -3,6 +3,7 @@ import { ArrowRight, ArrowRightLeft, Check, Info, Mail, Play, ShieldCheck } from
 import { api, errorMessage, type Collision, type OpenedMailbox, type ProbeResult } from "@/lib/api";
 import { useApp } from "@/lib/store";
 import { cn, healthLabel, healthTone, humanBytes, pluralize } from "@/lib/utils";
+import { t, tc } from "@/lib/i18n";
 import { Badge, Button, Card, Checkbox, Field, PageHeader, Select, Spinner, Switch } from "@/components/ui";
 import { SourceField, OutputField } from "@/components/jobs/FileFields";
 import { FolderTree } from "@/components/explorer/FolderTree";
@@ -82,7 +83,7 @@ export function ConvertWizard({ mode }: { mode: "convert" | "repair" }) {
       if (rec) upsertJob(rec);
       setStep(3);
     } catch (e) {
-      toast({ tone: "danger", title: "Could not start the job", detail: errorMessage(e) });
+      toast({ tone: "danger", title: t("Could not start the job"), detail: errorMessage(e) });
     }
   };
 
@@ -92,18 +93,18 @@ export function ConvertWizard({ mode }: { mode: "convert" | "repair" }) {
   const explanation = !info
     ? ""
     : info.isOst && info.format === "unicode4k"
-      ? "This is an Outlook 2013 or later OST. Its blocks are compressed and up to 64 KB, so every data stream is decoded and laid out again as a PST stores it. The message store is rebuilt with the folder entry ids a PST needs and no phantom password."
+      ? t("This is an Outlook 2013 or later OST. Its blocks are compressed and up to 64 KB, so every data stream is decoded and laid out again as a PST stores it. The message store is rebuilt with the folder entry ids a PST needs and no phantom password.")
       : info.format === "ansi"
-        ? "This is an ANSI PST from Outlook 97 to 2002. Every id is 32-bit and its trailers differ, so the contents are re-laid as a Unicode PST, which also lifts the 2 GB ceiling."
+        ? t("This is an ANSI PST from Outlook 97 to 2002. Every id is 32-bit and its trailers differ, so the contents are re-laid as a Unicode PST, which also lifts the 2 GB ceiling.")
         : info.isOst
-          ? "This is a pre-2013 OST, laid out exactly as a PST. Blocks are copied byte for byte and only the header's file type and the index are rewritten."
-          : "This is a Unicode PST. Every surviving block is copied byte for byte and a fresh index, allocation maps and header are written around them. Nothing inside a block is parsed, so nothing inside one can be corrupted.";
+          ? t("This is a pre-2013 OST. Its pages and blocks are laid out as a PST's, but its message store is an OST's, so it is converted like a newer OST: every data stream is laid out again and the store is rebuilt with the folder entry ids a PST needs and no phantom password.")
+          : t("This is a Unicode PST. Every surviving block is copied byte for byte and a fresh index, allocation maps and header are written around them. Nothing inside a block is parsed, so nothing inside one can be corrupted.");
 
   return (
     <div className="flex h-full flex-col overflow-auto">
       <PageHeader
-        title={isConvert ? "Convert OST to PST" : "Repair & Recovery"}
-        description={isConvert ? "Read an OST without Outlook or Exchange and write a validated Unicode PST." : "Rebuild a damaged PST into a new, clean file. The original is never modified."}
+        title={isConvert ? t("Convert OST to PST") : t("Repair & Recovery")}
+        description={isConvert ? t("Read an OST without Outlook or Exchange and write a validated Unicode PST.") : t("Rebuild a damaged PST or OST into a new, clean PST. The original is never modified.")}
       />
       <div className="px-6 pb-6">
         <ol className="mb-5 flex items-center gap-2 text-xs">
@@ -117,7 +118,7 @@ export function ConvertWizard({ mode }: { mode: "convert" | "repair" }) {
                 <span className={cn("flex h-4 w-4 items-center justify-center rounded-full text-[10px] font-semibold", i < step ? "bg-success text-white" : i === step ? "bg-accent text-accent-fg" : "bg-surface-3")}>
                   {i < step ? <Check size={10} /> : i + 1}
                 </span>
-                {s}
+                {tc("step", s)}
               </button>
               {i < STEPS.length - 1 && <ArrowRight size={12} className="text-fg-subtle" />}
             </li>
@@ -128,17 +129,17 @@ export function ConvertWizard({ mode }: { mode: "convert" | "repair" }) {
           <Card className="max-w-3xl p-5">
             <SourceField value={source} onChange={(v) => { setSource(v); setAnalysis(null); }} probe={probe} onProbe={setProbe} accept={isConvert ? ["ost", "pst"] : ["pst", "ost"]} />
             {warnOstAsPst && (
-              <p className="mt-2 flex items-center gap-1.5 text-xs text-fg-muted"><Info size={12} /> This is already a PST. It can still be rebuilt here, which copies every surviving block into a clean file.</p>
+              <p className="mt-2 flex items-center gap-1.5 text-xs text-fg-muted"><Info size={12} /> {t("This is already a PST. It can still be rebuilt here, which copies every surviving block into a clean file.")}</p>
             )}
             <label className="mt-4 flex items-start gap-2 text-xs">
               <Checkbox checked={salvage} onCheckedChange={setSalvage} />
               <span>
-                <span className="font-medium">Salvage mode:</span> ignore the header's index and rebuild it by sweeping the file for surviving pages. Use when the file opens but looks wrong, or to pick up deleted items whose index entries survived. Slower on large files.
+                <span className="font-medium">{t("Salvage mode:")}</span> {t("ignore the header's index and rebuild it by sweeping the file for surviving pages. Use when the file opens but looks wrong, or to pick up deleted items whose index entries survived. Slower on large files.")}
               </span>
             </label>
             <div className="mt-5 flex justify-end">
               <Button variant="primary" disabled={!sourceOk} onClick={() => { setStep(1); void analyse(); }}>
-                Analyse file <ArrowRight size={14} />
+                {t("Analyse file")} <ArrowRight size={14} />
               </Button>
             </div>
           </Card>
@@ -148,7 +149,7 @@ export function ConvertWizard({ mode }: { mode: "convert" | "repair" }) {
           <div className="grid max-w-5xl gap-4 lg:grid-cols-[1fr_320px]">
             <Card className="p-5">
               {analysing && (
-                <div className="flex items-center gap-2 text-xs text-fg-muted"><Spinner /> Reading the header, both B-trees and every folder…</div>
+                <div className="flex items-center gap-2 text-xs text-fg-muted"><Spinner /> {t("Reading the header, both B-trees and every folder…")}</div>
               )}
               {analysisError && (
                 <div className="rounded-md border border-danger/40 bg-danger-soft p-3 text-xs text-danger">{analysisError}</div>
@@ -159,14 +160,14 @@ export function ConvertWizard({ mode }: { mode: "convert" | "repair" }) {
                     <span className="text-sm font-semibold">{info.fileName}</span>
                     <Badge tone="neutral">{info.isOst ? "OST" : "PST"}</Badge>
                     <Badge tone={healthTone[info.health]}>{healthLabel[info.health]}</Badge>
-                    {info.indexSource === "recovered" && <Badge tone="warning">index recovered</Badge>}
+                    {info.indexSource === "recovered" && <Badge tone="warning">{t("index recovered")}</Badge>}
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-2 md:grid-cols-4">
                     {[
-                      ["Folders", info.folderCount.toLocaleString()],
-                      ["Messages", info.messageCount.toLocaleString()],
-                      ["Size", humanBytes(info.sizeBytes)],
-                      ["Problems", String(info.problemCount)],
+                      [t("Folders"), info.folderCount.toLocaleString()],
+                      [t("Messages"), info.messageCount.toLocaleString()],
+                      [t("Size"), humanBytes(info.sizeBytes)],
+                      [t("Problems"), String(info.problemCount)],
                     ].map(([k, v]) => (
                       <div key={k} className="rounded-md bg-surface-2 px-3 py-2">
                         <div className="text-[10px] uppercase tracking-wide text-fg-subtle">{k}</div>
@@ -177,12 +178,12 @@ export function ConvertWizard({ mode }: { mode: "convert" | "repair" }) {
                   <p className="mt-3 text-xs text-fg-muted">{explanation}</p>
                   {info.essentialsMissing.length > 0 && (
                     <p className="mt-2 rounded-md border border-danger/40 bg-danger-soft p-2 text-xs text-danger">
-                      Missing {info.essentialsMissing.join(" and ")}. A PST written from this file will not open in Outlook. Export the mail instead.
+                      {t("Missing {list}. A PST written from this file will not open in Outlook. Export the mail instead.", { list: info.essentialsMissing.join(t(" and ")) })}
                     </p>
                   )}
                   {info.warnings.length > 0 && (
                     <details className="mt-3 text-xs">
-                      <summary className="cursor-pointer font-medium text-warning">{info.problemCount} problem(s) in the source</summary>
+                      <summary className="cursor-pointer font-medium text-warning">{t("{n} problem(s) in the source", { n: info.problemCount })}</summary>
                       <ul className="mt-1 max-h-40 overflow-auto rounded-md bg-surface-2 p-2 selectable">
                         {info.warnings.map((w, i) => <li key={i}>{w}</li>)}
                       </ul>
@@ -191,14 +192,14 @@ export function ConvertWizard({ mode }: { mode: "convert" | "repair" }) {
                 </>
               )}
               <div className="mt-5 flex justify-between">
-                <Button variant="ghost" onClick={() => setStep(0)}>Back</Button>
-                <Button variant="primary" disabled={!info} onClick={() => setStep(2)}>Choose options <ArrowRight size={14} /></Button>
+                <Button variant="ghost" onClick={() => setStep(0)}>{t("Back")}</Button>
+                <Button variant="primary" disabled={!info} onClick={() => setStep(2)}>{t("Choose options")} <ArrowRight size={14} /></Button>
               </div>
             </Card>
             <Card className="flex max-h-[60vh] flex-col overflow-hidden">
-              <div className="border-b border-border px-3 py-2 text-xs font-semibold">Folders found</div>
+              <div className="border-b border-border px-3 py-2 text-xs font-semibold">{t("Folders found")}</div>
               <div className="min-h-0 flex-1 overflow-auto px-1">
-                {analysis ? <FolderTree folders={analysis.folders} selected={null} onSelect={() => {}} /> : <p className="p-3 text-xs text-fg-subtle">Waiting for the analysis.</p>}
+                {analysis ? <FolderTree folders={analysis.folders} selected={null} onSelect={() => {}} /> : <p className="p-3 text-xs text-fg-subtle">{t("Waiting for the analysis.")}</p>}
               </div>
             </Card>
           </div>
@@ -206,29 +207,29 @@ export function ConvertWizard({ mode }: { mode: "convert" | "repair" }) {
 
         {step === 2 && (
           <Card className="max-w-3xl p-5">
-            <OutputField value={destination} onChange={setDestination} kind="file" extension="pst" label="Write the PST to" hint="The file is written to a temporary name beside this path and moved into place only once it is complete and checked." />
+            <OutputField value={destination} onChange={setDestination} kind="file" extension="pst" label={t("Write the PST to")} hint={t("The file is written to a temporary name beside this path and moved into place only once it is complete and checked.")} />
             <div className="mt-4 grid gap-4 md:grid-cols-2">
-              <Field label="If the output already exists">
+              <Field label={t("If the output already exists")}>
                 <Select<Collision>
                   value={collision}
                   onValueChange={setCollision}
                   options={[
-                    { value: "rename", label: "Write beside it with a number", description: "mailbox (2).pst" },
-                    { value: "fail", label: "Stop and report", description: "Nothing is written" },
-                    { value: "overwrite", label: "Replace it", description: "The existing file is deleted" },
+                    { value: "rename", label: t("Write beside it with a number"), description: t("mailbox (2).pst") },
+                    { value: "fail", label: t("Stop and report"), description: t("Nothing is written") },
+                    { value: "overwrite", label: t("Replace it"), description: t("The existing file is deleted") },
                   ]}
                 />
               </Field>
             </div>
             <div className="mt-4 flex flex-col gap-3">
-              <OptionRow checked={validate} onChange={setValidate} title="Validate the output after writing" desc="Reopens the new file, checks its structure, and compares folder, message and node counts with the source. Recommended; adds a full read of the output." />
-              <OptionRow checked={maps} onChange={setMaps} title="Write valid allocation maps" desc="Rebuilds the AMap, PMap and density list so Outlook opens the file directly. Without this, Outlook asks for the Inbox Repair Tool (SCANPST) first." />
-              <OptionRow checked={verifyAfter} onChange={setVerifyAfter} title="Also open the result in the explorer when done" desc="Handy for a quick look at what came across." />
+              <OptionRow checked={validate} onChange={setValidate} title={t("Validate the output after writing")} desc={t("Reopens the new file, checks its structure, and compares folder, message and node counts with the source. Recommended; adds a full read of the output.")} />
+              <OptionRow checked={maps} onChange={setMaps} title={t("Write valid allocation maps")} desc={t("Rebuilds the AMap, PMap and density list so Outlook opens the file directly. Without this, Outlook asks for the Inbox Repair Tool (SCANPST) first.")} />
+              <OptionRow checked={verifyAfter} onChange={setVerifyAfter} title={t("Also open the result in the explorer when done")} desc={t("Handy for a quick look at what came across.")} />
             </div>
             <div className="mt-5 flex justify-between">
-              <Button variant="ghost" onClick={() => setStep(1)}>Back</Button>
+              <Button variant="ghost" onClick={() => setStep(1)}>{t("Back")}</Button>
               <Button variant="primary" disabled={!destination.trim()} onClick={start}>
-                <Play size={14} /> {isConvert ? "Convert" : "Repair"}
+                <Play size={14} /> {isConvert ? t("Convert") : t("Repair")}
               </Button>
             </div>
           </Card>
@@ -236,7 +237,7 @@ export function ConvertWizard({ mode }: { mode: "convert" | "repair" }) {
 
         {step === 3 && (
           <div className="max-w-4xl">
-            {job ? <JobCard job={job} defaultOpen /> : <div className="flex items-center gap-2 text-xs text-fg-muted"><Spinner /> Starting…</div>}
+            {job ? <JobCard job={job} defaultOpen /> : <div className="flex items-center gap-2 text-xs text-fg-muted"><Spinner /> {t("Starting…")}</div>}
             {job && (job.status === "completed" || job.status === "completedWithWarnings") && (
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Button
@@ -246,24 +247,24 @@ export function ConvertWizard({ mode }: { mode: "convert" | "repair" }) {
                       await useApp.getState().openMailbox(job.destination);
                       setPage("explorer");
                     } catch (e) {
-                      toast({ tone: "danger", title: "Could not open the result", detail: errorMessage(e) });
+                      toast({ tone: "danger", title: t("Could not open the result"), detail: errorMessage(e) });
                     }
                   }}
                 >
-                  <Mail size={14} /> Open the result in the explorer
+                  <Mail size={14} /> {t("Open the result in the explorer")}
                 </Button>
                 <Button onClick={() => { setStep(0); setStartedId(null); setAnalysis(null); setDestination(""); }}>
-                  <ArrowRightLeft size={14} /> {isConvert ? "Convert another file" : "Repair another file"}
+                  <ArrowRightLeft size={14} /> {isConvert ? t("Convert another file") : t("Repair another file")}
                 </Button>
                 {job.report?.outlook === "mapsWritten" && (
-                  <span className="flex items-center gap-1 text-xs text-fg-muted"><ShieldCheck size={13} className="text-success" /> Validated by this engine and written with valid allocation maps, which is what lets classic Outlook open it directly. Confirmed on the test fixtures; check your own file in Outlook too.</span>
+                  <span className="flex items-center gap-1 text-xs text-fg-muted"><ShieldCheck size={13} className="text-success" /> {t("Validated by this engine and written with valid allocation maps, which is what lets classic Outlook open it directly. Confirmed on the test fixtures; check your own file in Outlook too.")}</span>
                 )}
               </div>
             )}
             {job && verifyAfter && (job.status === "completed" || job.status === "completedWithWarnings") && <AutoOpen path={job.destination} />}
             {job && (job.status === "failed" || job.status === "cancelled") && (
               <div className="mt-4">
-                <Button onClick={() => setStep(2)}>Back to options</Button>
+                <Button onClick={() => setStep(2)}>{t("Back to options")}</Button>
               </div>
             )}
           </div>
