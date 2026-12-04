@@ -45,7 +45,10 @@ pub fn is_version(pv: &str) -> bool {
 /// this user.
 pub fn installed() -> bool {
     let keys = [
-        (HKEY_LOCAL_MACHINE, format!(r"SOFTWARE\WOW6432Node\{CLIENT}")),
+        (
+            HKEY_LOCAL_MACHINE,
+            format!(r"SOFTWARE\WOW6432Node\{CLIENT}"),
+        ),
         (HKEY_LOCAL_MACHINE, format!(r"SOFTWARE\{CLIENT}")),
         (HKEY_CURRENT_USER, format!(r"Software\{CLIENT}")),
     ];
@@ -91,7 +94,10 @@ pub fn signature_is_microsofts(line: &str) -> bool {
     let Some((status, subject)) = line.trim().split_once('|') else {
         return false;
     };
-    status == "Valid" && subject.split(", ").any(|part| part == "O=Microsoft Corporation")
+    status == "Valid"
+        && subject
+            .split(", ")
+            .any(|part| part == "O=Microsoft Corporation")
 }
 
 fn italian() -> bool {
@@ -170,10 +176,16 @@ mod tests {
         let ms = "Valid|CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US";
         assert!(signature_is_microsofts(ms));
         assert!(signature_is_microsofts(&format!("{ms}\r\n")));
-        assert!(!signature_is_microsofts(&ms.replace("Valid", "HashMismatch")));
+        assert!(!signature_is_microsofts(
+            &ms.replace("Valid", "HashMismatch")
+        ));
         assert!(!signature_is_microsofts("NotSigned|"));
-        assert!(!signature_is_microsofts("Valid|CN=Evil, O=Microsoft Corporation Fake, C=US"));
-        assert!(!signature_is_microsofts("Valid|CN=Microsoft Corporation, O=Evil Ltd"));
+        assert!(!signature_is_microsofts(
+            "Valid|CN=Evil, O=Microsoft Corporation Fake, C=US"
+        ));
+        assert!(!signature_is_microsofts(
+            "Valid|CN=Microsoft Corporation, O=Evil Ltd"
+        ));
         assert!(!signature_is_microsofts(""));
     }
 

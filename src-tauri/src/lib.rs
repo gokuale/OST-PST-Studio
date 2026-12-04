@@ -9,10 +9,10 @@
 mod jobs;
 pub mod settings;
 pub mod updater;
-#[cfg(windows)]
-pub mod webview2;
 #[cfg(test)]
 mod updater_tests;
+#[cfg(windows)]
+pub mod webview2;
 
 use jobs::{JobManager, JobSpec};
 use ostpst_core::mailbox::{Mailbox, OpenOptions};
