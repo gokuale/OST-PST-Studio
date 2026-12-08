@@ -125,6 +125,7 @@ jobs:
           Copy-Item (Get-ChildItem target\release\bundle\msi\*.msi | Select-Object -First 1).FullName "release\OST-PST-Studio_${v}_x64_en-US-unsigned.msi"
           Copy-Item target\release\ostpst-studio.exe "release\OST-PST-Studio_${v}_x64-portable-unsigned.exe"
           Copy-Item target\release\ostpst.exe "release\ostpst_${v}_x64-unsigned.exe"
+          Copy-Item scripts\large-pst-check.ps1 "release\large-pst-check.ps1"
 
           # Portable with WebView2: the executable, Microsoft's offline installer beside it,
           # and a short note in both languages.

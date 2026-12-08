@@ -43,7 +43,7 @@ browsing and export. Rust engine (forked from pstfree, MIT) + Tauri 2 + React/Ty
 ```
 Cargo.toml              workspace: crates/ostpst-core, crates/ostpst-cli, src-tauri
 crates/ostpst-core      engine. ndb/ltp/convert/repair/export/crypt/cfbf/html are upstream;
-                        mailbox/model/jobs/report/validate/amap/cache/ostfix/heapw/exporters/fsutil/props are new
+                        mailbox/model/jobs/report/validate/amap/audit/cache/ostfix/heapw/exporters/fsutil/props are new
 crates/ostpst-cli       `ostpst` command line (technicians, automation, --json)
 src-tauri               Tauri host: commands (lib.rs), job manager (jobs.rs), settings.rs, updater.rs,
                         webview2.rs (offers a bundled offline WebView2 installer when the runtime is missing)
@@ -53,7 +53,8 @@ src                     React UI: lib/api.ts mirrors model.rs; pages/*, componen
 fixtures/               fetch script writes fixtures/data (gitignored)
 tests/                  libpff_compare.py (independent validation), upstream bakeoff
 docs/                   audit, status, test results, competitor matrix, Outlook notes
-scripts/                fetch-fixtures.ps1, outlook-check.ps1 (manual), verify-signatures.ps1,
+scripts/                fetch-fixtures.ps1, outlook-check.ps1 (manual), large-pst-check.ps1 (manual,
+                        audits an Outlook-written PST and its rebuild), verify-signatures.ps1,
                         azure-sign.ps1 (the bundler's sign command, CI only), third-party-notices.py,
                         dev/ (staged-packaging-check.ps1, log-sign-command.ps1, updater_staging_test.py)
 .github/workflows/      ci.yml (build + test + installer artifacts, unsigned), release.yml (tag:
