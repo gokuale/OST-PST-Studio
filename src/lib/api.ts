@@ -100,6 +100,13 @@ export interface JobReport {
   droppedNodes: number; droppedBlocks: number; corruption: string[]; corruptionCount: number;
   recoveryActions: string[]; validation: ValidationReport; outlook: OutlookCompatibility;
   warnings: string[]; errors: string[]; notes: string[]; exportFormat: ExportFormat | null; filesWritten: number;
+  /** Structural audit (audit.rs): offsets, ids and counts only. Shown through notes and the validation check. */
+  structureAudit?: StructureAudit;
+}
+export interface StructureAudit {
+  path: string; applicable: boolean; errors: number; warnings: number;
+  findings: { severity: "error" | "warning" | "info"; area: string; message: string }[];
+  [key: string]: unknown;
 }
 export type JobSpec =
   | { kind: "convert"; options: ConvertOptions }

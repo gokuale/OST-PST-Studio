@@ -89,6 +89,9 @@ jobs:
         env:
           OSTPST_FUZZ_ROUNDS: "200"
 
+      - name: Allocation maps of a file past 2 GB (FMap and first FPMap), audited
+        run: cargo test --release --locked -p ostpst-core --lib -- --ignored large_file
+
       - name: TypeScript check
         run: npm run typecheck
 
@@ -106,7 +109,16 @@ jobs:
           .\target\release\ostpst.exe repair fixtures\data\dist-list.pst out\repaired.pst --report out\repair-report.json --quiet
           python -m pip install --quiet libpff-python
           python tests\libpff_compare.py fixtures\data\example-2013.ost out\converted.pst
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           python tests\libpff_compare.py fixtures\data\dist-list.pst out\repaired.pst
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          # The structural audit of both outputs (exit code 1 on any error).
+          .\target\release\ostpst.exe audit out\converted.pst --report out\converted-audit.json --quiet
+          if ($LASTEXITCODE -ne 0) { Get-Content out\converted-audit.json; exit 1 }
+          .\target\release\ostpst.exe audit out\repaired.pst --report out\repaired-audit.json --quiet
+          if ($LASTEXITCODE -ne 0) { Get-Content out\repaired-audit.json; exit 1 }
+          # And of the source fixture, for reference: findings are recorded, not judged.
+          .\target\release\ostpst.exe audit fixtures\data\dist-list.pst --report out\fixture-audit.json --quiet; $global:LASTEXITCODE = 0
 
       - name: Show what was built
         shell: pwsh

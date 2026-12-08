@@ -45,12 +45,12 @@ use std::collections::BTreeMap;
 use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
-const PTYPE_FMAP: u8 = 0x82;
-const PTYPE_PMAP: u8 = 0x83;
-const PTYPE_AMAP: u8 = 0x84;
-const PTYPE_FPMAP: u8 = 0x85;
-const PTYPE_DLIST: u8 = 0x86;
-const MAP_BYTES: usize = 496;
+pub(crate) const PTYPE_FMAP: u8 = 0x82;
+pub(crate) const PTYPE_PMAP: u8 = 0x83;
+pub(crate) const PTYPE_AMAP: u8 = 0x84;
+pub(crate) const PTYPE_FPMAP: u8 = 0x85;
+pub(crate) const PTYPE_DLIST: u8 = 0x86;
+pub(crate) const MAP_BYTES: usize = 496;
 const TRAILER_AT: usize = 496;
 /// AMaps per PMap, FMaps per page, and the header's own coverage.
 const AMAPS_PER_PMAP: u64 = 8;
@@ -58,13 +58,13 @@ const AMAPS_PER_FMAP_PAGE: u64 = 496;
 const HEADER_FMAP_COVERS: u64 = 128;
 const PMAPS_PER_FPMAP_PAGE: u64 = 496 * 8;
 const HEADER_FPMAP_COVERS: u64 = 1024;
-const DLIST_AT: u64 = 0x4200;
+pub(crate) const DLIST_AT: u64 = 0x4200;
 const DLIST_MAX_ENTRIES: usize = 476 / 4;
-const OFF_IB_FILE_EOL: usize = 184;
-const OFF_IB_AMAP_LAST: usize = 192;
-const OFF_CB_AMAP_FREE: usize = 200;
+pub(crate) const OFF_IB_FILE_EOL: usize = 184;
+pub(crate) const OFF_IB_AMAP_LAST: usize = 192;
+pub(crate) const OFF_CB_AMAP_FREE: usize = 200;
 const OFF_CB_PMAP_FREE: usize = 208;
-const OFF_F_AMAP_VALID: usize = 248;
+pub(crate) const OFF_F_AMAP_VALID: usize = 248;
 const VALID_AMAP2: u8 = 0x02;
 const OFF_BID_NEXT_P: usize = 32;
 
@@ -115,13 +115,13 @@ impl Section {
 }
 
 /// Which map pages a section at AMap index `i` carries, beyond the AMap itself.
-fn has_pmap(i: u64) -> bool {
+pub(crate) fn has_pmap(i: u64) -> bool {
     i.is_multiple_of(AMAPS_PER_PMAP)
 }
-fn has_fmap(i: u64) -> bool {
+pub(crate) fn has_fmap(i: u64) -> bool {
     i >= HEADER_FMAP_COVERS && (i - HEADER_FMAP_COVERS).is_multiple_of(AMAPS_PER_FMAP_PAGE)
 }
-fn has_fpmap(i: u64) -> bool {
+pub(crate) fn has_fpmap(i: u64) -> bool {
     let pmaps_before_header_end = HEADER_FPMAP_COVERS * AMAPS_PER_PMAP;
     i >= pmaps_before_header_end
         && (i - pmaps_before_header_end).is_multiple_of(PMAPS_PER_FPMAP_PAGE * AMAPS_PER_PMAP)

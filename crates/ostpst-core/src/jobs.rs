@@ -277,6 +277,30 @@ pub fn run_convert(id: &str, kind: JobKind, opts: &ConvertOptions, on: Reporter)
         }
     }
 
+    // The structural audit: maps against the index, checksums, overlaps, counters.
+    // What Outlook checks before it trusts a file, which reading it back does not show.
+    let mut audit = None;
+    if opts.validate && maps_written {
+        if !t.phase("Auditing the output's structure", true) {
+            fsutil::discard_partial(&partial);
+            fail!(report, crate::CANCELLED.into());
+        }
+        let result = {
+            let mut engine = t.engine();
+            crate::audit::audit(&partial, &mut engine)
+        };
+        match result {
+            Ok(a) => audit = Some(a),
+            Err(e) if crate::is_cancelled(&e) => {
+                fsutil::discard_partial(&partial);
+                fail!(report, e);
+            }
+            Err(e) => report
+                .warnings
+                .push(format!("The structural audit could not run: {e}")),
+        }
+    }
+
     // Validation, against the source's counts.
     if opts.validate {
         if !t.phase("Validating the output", true) {
@@ -289,12 +313,14 @@ pub fn run_convert(id: &str, kind: JobKind, opts: &ConvertOptions, on: Reporter)
             messages: mb.info().message_count,
             dropped_nodes: rebuilt.dropped_nodes,
             allocation_maps_written: maps_written,
+            audit: audit.clone(),
         };
         let v = validate_output(&partial, &expected, &mut t.engine());
         report.output_counts.folders = v.folder_count;
         report.output_counts.messages = v.message_count;
         report.output_counts.attachments = v.attachments_read;
         report.validation = v;
+        report.structure_audit = audit;
     } else {
         report
             .notes
@@ -468,6 +494,37 @@ pub fn run_verify(id: &str, source: &str, on: Reporter) -> JobReport {
     report.notes.push(format!(
         "{ok} blocks read, {bad} unreadable, {rotten} failed their checksum."
     ));
+
+    // The structural audit, for a Unicode 512-byte-page file. On a PST Outlook wrote
+    // this is also the reference the writer's own output is compared against.
+    if mb.pst_mut().is_small_page() {
+        if !t.phase("Auditing the file structure", true) {
+            report.finish(JobStatus::Cancelled);
+            return report;
+        }
+        let result = {
+            let mut engine = t.engine();
+            crate::audit::audit(Path::new(source), &mut engine)
+        };
+        match result {
+            Ok(a) => {
+                let line = format!("Structure audit: {}", a.summary());
+                if a.errors > 0 {
+                    report.warnings.push(line);
+                } else {
+                    report.notes.push(line);
+                }
+                report.structure_audit = Some(a);
+            }
+            Err(e) if crate::is_cancelled(&e) => {
+                report.finish(JobStatus::Cancelled);
+                return report;
+            }
+            Err(e) => report
+                .warnings
+                .push(format!("The structural audit could not run: {e}")),
+        }
+    }
 
     if !t.phase("Sweeping for surviving index pages", false) {
         report.finish(JobStatus::Cancelled);

@@ -22,6 +22,8 @@ pub struct Expected {
     /// Nodes the writer reported dropping; the node count is compared net of these.
     pub dropped_nodes: usize,
     pub allocation_maps_written: bool,
+    /// The structural audit of the output, when one was run; becomes its own check.
+    pub audit: Option<crate::audit::Audit>,
 }
 
 /// Reopen `path` and check it. Reads every folder and every message so a value that
@@ -151,6 +153,20 @@ pub fn validate_output(path: &Path, expected: &Expected, on: crate::Progress) ->
             "marked invalid; Outlook will ask for SCANPST before opening the file".into()
         },
     );
+
+    if let Some(a) = expected.audit.as_ref().filter(|a| a.applicable) {
+        push(
+            "Structure audit",
+            if a.errors > 0 {
+                CheckStatus::Failed
+            } else if a.warnings > 0 {
+                CheckStatus::Warning
+            } else {
+                CheckStatus::Passed
+            },
+            a.summary(),
+        );
+    }
 
     let want_nodes = expected.nodes.saturating_sub(expected.dropped_nodes);
     push(

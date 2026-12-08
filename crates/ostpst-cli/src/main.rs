@@ -29,6 +29,10 @@ ostpst - read, search, export, convert and repair Outlook PST/OST files
   ostpst repair  <file.pst> <out.pst> [--no-validate] [--no-maps]
                                       [--overwrite|--rename]
   ostpst verify <file>                     every checksum, and what a sweep would recover
+  ostpst audit <file>                      what Outlook checks before trusting a PST:
+                                           allocation maps against the index, map page
+                                           placement, header counters, overlaps, every
+                                           block trailer. Structure only, no mail content
   ostpst version
 
 Global options:
@@ -216,6 +220,89 @@ fn save_report(args: &Args, r: &JobReport) {
         if let Err(e) = std::fs::write(p, r.to_json()) {
             eprintln!("could not write {p}: {e}");
         }
+    }
+}
+
+fn print_audit(a: &ostpst_core::audit::Audit) {
+    use ostpst_core::audit::Severity;
+    println!("{}", a.path);
+    println!("{}", a.summary());
+    if !a.applicable {
+        return;
+    }
+    let h = &a.header;
+    let m = &a.maps;
+    println!();
+    println!(
+        "Header     wVer {}, wVerClient {}, client '{}', crypt {}, fAMapValid {}, checksums {}/{}",
+        h.w_ver,
+        h.w_ver_client,
+        h.client_magic,
+        h.crypt_method,
+        h.f_amap_valid,
+        if h.crc_partial_ok { "ok" } else { "BAD" },
+        if h.crc_full_ok { "ok" } else { "BAD" }
+    );
+    println!(
+        "           size {}, ibFileEof {}, ibAMapLast {} (expected {})",
+        h.actual_size, h.ib_file_eof, h.ib_amap_last, h.ib_amap_last_expected
+    );
+    println!(
+        "           bidNextB {} (highest block {}), bidNextP {} (highest page {})",
+        h.bid_next_b, h.max_block_bid, h.bid_next_p, h.max_page_bid
+    );
+    println!(
+        "           cbAMapFree {} (AMaps on disk: {}), cbPMapFree {}",
+        h.cb_amap_free, h.cb_amap_free_on_disk, h.cb_pmap_free
+    );
+    println!(
+        "Maps       {} sections, {} AMaps ok, {} bad; PMaps {} of {} ({} all allocated, {} consistent)",
+        m.sections,
+        m.amaps_ok,
+        m.amaps_bad,
+        m.pmaps_found,
+        m.pmaps_expected,
+        m.pmaps_all_allocated,
+        m.pmaps_consistent
+    );
+    println!(
+        "           FMap sections {:?}\n           expected      {:?}",
+        m.fmap_sections, m.fmap_sections_expected
+    );
+    println!(
+        "           FPMap sections {:?}\n           expected       {:?}",
+        m.fpmap_sections, m.fpmap_sections_expected
+    );
+    println!(
+        "           placement matches this engine: {}, unexpected map pages: {}",
+        m.placement_matches_derivation, m.unexpected_count
+    );
+    for u in m.unexpected.iter().take(10) {
+        println!(
+            "             {} in section {} slot {} (offset {}), checksum {}",
+            u.ptype,
+            u.section,
+            u.slot,
+            u.offset,
+            if u.checksum_ok { "ok" } else { "BAD" }
+        );
+    }
+    println!(
+        "           DList present {}, checksum {}, signature {}, flags 0x{:02X}, {} entries",
+        m.dlist.present, m.dlist.checksum_ok, m.dlist.signature_ok, m.dlist.flags, m.dlist.entries
+    );
+    println!(
+        "Index      {} nodes, {} blocks ({} internal), {} B-tree pages",
+        a.nodes, a.blocks, a.internal_blocks, a.btree_pages
+    );
+    println!();
+    for f in &a.findings {
+        let tag = match f.severity {
+            Severity::Error => "ERROR  ",
+            Severity::Warning => "warning",
+            Severity::Info => "info   ",
+        };
+        println!("{tag} {:<7} {}", f.area, f.message);
     }
 }
 
@@ -676,6 +763,40 @@ fn main() {
                 .clone();
             let r = run_verify("cli", &file, &mut progress(quiet));
             finish_job(&args, r);
+        }
+        "audit" => {
+            let file = args
+                .positional
+                .first()
+                .unwrap_or_else(|| die(USAGE, 2))
+                .clone();
+            let start = std::time::Instant::now();
+            let mut last = start;
+            let mut on = |done: u64, total: u64| {
+                if !quiet && last.elapsed().as_millis() > 500 && total > 0 {
+                    last = std::time::Instant::now();
+                    eprint!("\r  auditing {:>3}%", done * 100 / total);
+                    let _ = std::io::stderr().flush();
+                }
+                true
+            };
+            let a =
+                ostpst_core::audit::audit(Path::new(&file), &mut on).unwrap_or_else(|e| die(&e, 1));
+            if !quiet {
+                eprint!("\r                \r");
+            }
+            if let Some(p) = args.value("--report") {
+                let body = serde_json::to_string_pretty(&a).unwrap_or_default();
+                if let Err(e) = std::fs::write(p, body) {
+                    eprintln!("could not write {p}: {e}");
+                }
+            }
+            if json {
+                print_json(&a);
+            } else {
+                print_audit(&a);
+            }
+            std::process::exit(if a.errors > 0 { 1 } else { 0 });
         }
         other => {
             // Upstream-style invocation, `ostpst file.pst --tree`, is accepted too.

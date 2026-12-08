@@ -135,6 +135,10 @@ pub struct JobReport {
     /// Export-specific: how many files were written, in what format.
     pub export_format: Option<ExportFormat>,
     pub files_written: usize,
+    /// The structural audit of the output (convert, repair) or of the file (verify):
+    /// offsets, ids and counts only, never mail content. See [`crate::audit`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub structure_audit: Option<crate::audit::Audit>,
 }
 
 impl JobReport {
@@ -172,6 +176,7 @@ impl JobReport {
             notes: Vec::new(),
             export_format: None,
             files_written: 0,
+            structure_audit: None,
         }
     }
 
