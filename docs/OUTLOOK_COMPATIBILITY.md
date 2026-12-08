@@ -96,6 +96,42 @@ SCANPST was requested.
   does. They have not been shown to do harm; they have not been shown to be harmless
   in Outlook either.
 
+## What the audit showed in a PST from the public fixtures (2026-12-09)
+
+`ostpst audit` on `dist-list.pst` (public fixture, 271,360 bytes, `wVerClient` 19,
+presumed to be written by Outlook; nothing in the fixture says so for certain), set against the
+engine's own output of the same file. Three differences, and two rules of the audit that
+were too strict:
+
+| Observation | Outlook-written file | This engine before 0.1.6 | Action |
+|---|---|---|---|
+| PMap bits | 0 exactly at the pages holding a live B-tree page; 1 everywhere else, data, map pages, free space | 0 at free pages, 1 at used ones (the reverse reading) | Writer now writes the PMap as Outlook does |
+| File length | Ends exactly on an AMap section boundary (0x4400 + n x 253,952) | Ended wherever the last structure ended, the rest of the section marked allocated | Writer now extends the file to the boundary, the tail free in the maps |
+| Stored `cRef` minus counted references | +1 on every block | +1 on every block | Same; nothing to do |
+| `bidNextP` | Equal to the highest page id | Past it | Audit now flags only a counter below the highest id |
+| `rgnid` counters | Below the highest NID index in use for several types | Same (copied) | Audit records it as information only |
+
+Neither writer change has been opened in Outlook yet. Both make the output match what
+Outlook writes; the small converted and repaired files opened directly before either
+change, so neither was the cause there.
+
+## Large files: checking the map placement against Outlook
+
+`ostpst audit` (0.1.6) reports where the map pages of a file actually are
+(`maps.fmapSections`, `maps.fpmapSections`, `maps.unexpected`), next to where
+`amap.rs` puts them (`...Expected`), and whether the AMaps agree with the index. Run on a
+healthy PST that Outlook wrote and that is larger than 2 GB, it settles the one
+derivation this project has not observed:
+
+1. `ostpst audit outlook-written.pst --report outlook-written-audit.json`
+   (`placementMatchesDerivation: true` and no errors means the derivation holds.)
+2. `ostpst repair outlook-written.pst rebuilt.pst --report repair.json` (the audit runs
+   as part of validation), then `ostpst audit rebuilt.pst --report rebuilt-audit.json`.
+3. Attach `rebuilt.pst` with `scripts/outlook-check.ps1` and record whether SCANPST was
+   requested.
+
+The audit files hold offsets, ids and counts only. Record the outcome below.
+
 ## Known gaps
 
 - No file over 125 MB written by Outlook has been examined, so FMap recurrence is

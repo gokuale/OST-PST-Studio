@@ -1,9 +1,42 @@
-# OST/PST Studio 0.1.5
+# OST/PST Studio 0.1.6
+
+A structural audit, to find out why Outlook still asks for SCANPST on some large
+converted or repaired files, and two changes that make written files match what Outlook
+itself writes.
+
+## New
+
+- **Structure audit.** Everything Outlook checks before it trusts a PST, recomputed from
+  the file's own indexes and compared with what is on disk: the allocation maps against
+  every block and index page, where the map pages are, the header's counters and
+  checksums, overlapping structures, and the trailer and checksum of every block. Until
+  now the "Allocation maps" check only read a flag in the header, which is why a file
+  could pass validation and still be refused by Outlook.
+  - After **Convert** and **Repair**, the audit runs on the output and appears as the
+    "Structure audit" check in the report. An error there now fails the job instead of
+    reporting it as validated.
+  - **Verify** runs it on any Unicode PST, including one Outlook wrote, which is how this
+    project checks its own assumptions about files over 2 GB.
+  - On the command line: `ostpst audit <file> [--json] [--report audit.json]`.
+
+  The audit report contains offsets, ids and counts only, never mail content, so it can
+  be shared to diagnose a problem.
+
+## Changed
+
+- **Written PSTs are closer to what Outlook writes.** Comparing the audit of a PST
+  Outlook wrote with this program's output showed two differences, both now gone: the
+  page map (PMap) marked pages the other way round from Outlook, and the file did not end
+  on the 248 KB boundary Outlook's files end on. Neither has been confirmed in Outlook on
+  a large file yet. Convert or repair again to get them.
+- `serde_json` 1.0.157 (RUSTSEC-2026-0649, -0650, -0659).
+
+## Changes in 0.1.5
 
 Runs on PCs without the WebView2 runtime, offline. Everything from 0.1.4 is included
 (below).
 
-## New
+### New
 
 - **Packages that bring WebView2 with them.** OST/PST Studio draws its window with the
   Microsoft Edge WebView2 Runtime, which almost every Windows 10 and 11 PC has. For the

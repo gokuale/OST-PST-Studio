@@ -83,6 +83,7 @@ pub struct HeaderAudit {
     pub bid_next_p: u64,
     pub max_page_bid: u64,
     /// NID types whose counter in `rgnid` is not past the highest index in use.
+    /// Recorded only: a PST Outlook wrote shows the same, so Outlook does not rely on it.
     pub rgnid_behind: Vec<String>,
 }
 
@@ -124,7 +125,7 @@ pub struct MapLayout {
     pub pmaps_expected: u64,
     /// PMaps whose bits are all 1 ("no page free"), as some writers leave them.
     pub pmaps_all_allocated: u64,
-    /// PMaps whose bits agree with the AMaps on disk, page for page.
+    /// PMaps whose bits are 0 exactly at the live B-tree pages, as Outlook writes them.
     pub pmaps_consistent: u64,
     /// AMap section numbers carrying an FMap page, and where the derivation expects one.
     pub fmap_sections: Vec<u64>,
@@ -641,23 +642,17 @@ pub fn audit(path: &Path, on: crate::Progress) -> Result<Audit, String> {
     }
     a.header.cb_amap_free_on_disk = free_on_disk;
 
-    // PMaps against the AMaps: a page is in use when any of its eight slots is.
+    // PMaps as Outlook writes them (observed in a PST Outlook wrote): 0 for a page
+    // holding a live B-tree page, 1 for everything else.
     for (&i, bits) in &disk_pmaps {
-        let mut agree = true;
-        'pm: for k in 0..8u64 {
-            let s = (i + k) as usize;
-            let Some(Some(am)) = disk_amaps.get(s) else {
-                break;
-            };
-            for p in 0..(AMAP_EVERY / PAGE) {
-                let page_used = (p * 8..p * 8 + 8).any(|b| bit(am, b));
-                if page_used != bit(bits, k * (AMAP_EVERY / PAGE) + p) {
-                    agree = false;
-                    break 'pm;
-                }
-            }
+        let at = AMAP_FIRST + i * AMAP_EVERY;
+        let mut want = [0xFFu8; MAP_BYTES];
+        let lo = pages.partition_point(|p| *p < at);
+        for p in pages[lo..].iter().take_while(|p| **p < at + 8 * AMAP_EVERY) {
+            let b = (p - at) / PAGE;
+            want[(b / 8) as usize] &= !(0x80 >> (b % 8));
         }
-        if agree {
+        if *bits == want {
             a.maps.pmaps_consistent += 1;
         }
     }
@@ -816,29 +811,29 @@ fn judge(
             ),
         );
     }
-    if h.bid_next_b <= h.max_block_bid {
+    if h.bid_next_b < h.max_block_bid {
         a.add(
             Error,
             "header",
             format!(
-                "bidNextB {} is not past the highest block id {}; Outlook would reuse an id",
+                "bidNextB {} is below the highest block id {}; Outlook would reuse an id",
                 h.bid_next_b, h.max_block_bid
             ),
         );
     }
-    if h.bid_next_p <= h.max_page_bid {
+    if h.bid_next_p < h.max_page_bid {
         a.add(
             Error,
             "header",
             format!(
-                "bidNextP {} is not past the highest page id {}",
+                "bidNextP {} is below the highest page id {}",
                 h.bid_next_p, h.max_page_bid
             ),
         );
     }
     if !h.rgnid_behind.is_empty() {
         a.add(
-            Warning,
+            Info,
             "header",
             format!(
                 "rgnid counters behind the ids in use: {}",
@@ -1007,7 +1002,7 @@ fn judge(
         ),
     );
     a.add(Info, "maps", format!(
-        "{} PMap(s), {} all marked allocated, {} consistent with the AMaps; file ends on a section boundary: {}",
+        "{} PMap(s), {} all marked allocated, {} written as Outlook writes them (0 only at B-tree pages); file ends on a section boundary: {}",
         m.pmaps_found, m.pmaps_all_allocated, m.pmaps_consistent, m.ends_on_section_boundary
     ));
     a.add(
@@ -1068,6 +1063,9 @@ mod tests {
         assert_eq!(a.slots_used_but_free, 0);
         assert!(a.maps.placement_matches_derivation, "{:#?}", a.maps);
         assert!(a.maps.dlist.present && a.maps.dlist.checksum_ok);
+        // As observed in a PST Outlook wrote.
+        assert!(a.maps.ends_on_section_boundary);
+        assert_eq!(a.maps.pmaps_consistent, a.maps.pmaps_found);
         let _ = std::fs::remove_file(out);
     }
 

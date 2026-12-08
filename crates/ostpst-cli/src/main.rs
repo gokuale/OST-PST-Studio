@@ -256,7 +256,7 @@ fn print_audit(a: &ostpst_core::audit::Audit) {
         h.cb_amap_free, h.cb_amap_free_on_disk, h.cb_pmap_free
     );
     println!(
-        "Maps       {} sections, {} AMaps ok, {} bad; PMaps {} of {} ({} all allocated, {} consistent)",
+        "Maps       {} sections, {} AMaps ok, {} bad; PMaps {} of {} ({} all 1s, {} as Outlook writes them)",
         m.sections,
         m.amaps_ok,
         m.amaps_bad,

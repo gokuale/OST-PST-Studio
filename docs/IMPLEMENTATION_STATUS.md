@@ -1,6 +1,6 @@
 # Implementation status
 
-Last updated 2026-12-04. This is the hand-off document: what exists, how it is wired,
+Last updated 2026-12-09. This is the hand-off document: what exists, how it is wired,
 what is verified, and what is next. Pair it with `docs/TEST_RESULTS.md`.
 
 ## Phase 1: architecture and functional foundation (done)
@@ -34,6 +34,7 @@ what is verified, and what is next. Pair it with `docs/TEST_RESULTS.md`.
 |---|---|
 | Valid allocation maps so Outlook does not ask for SCANPST | Done and **confirmed in Outlook**: a repaired PST and a converted OST open directly; the same conversion with maps marked invalid is refused |
 | OST store and folder links re-pointed at the PST (`ostfix.rs`) | Done and **confirmed in Outlook**: folders load, special folders resolve, messages read |
+| Structural audit (0.1.6) | Done: AMaps recomputed from every block, B-tree page and map page and compared bit for bit; PMaps against the AMaps; FMap/FPMap placement against the derivation in `amap.rs`; DList; header checksums, `ibFileEof`, `ibAMapLast`, `cbAMapFree`, `bidNextB`, `bidNextP`, `rgnid`; overlaps, alignment; every block trailer and checksum and every B-tree page trailer; dangling references and stored `cRef` against counted references (recorded, not judged). Runs after convert and repair as the "Structure audit" validation check (errors fail the job), in Verify, and as `ostpst audit`. A 2.2 GB map test (FMap pages and the first FPMap) runs in CI. Not yet run on a PST Outlook wrote over 125 MB, which is the calibration it exists for | `crates/ostpst-core/src/audit.rs` |
 | WebView2 for PCs without it (0.1.5) | Done: fork releases add a portable ZIP with Microsoft's offline WebView2 installer beside the executable and an offline NSIS setup that embeds it; at start-up `webview2.rs` checks the documented EdgeUpdate `pv` registry values and, only when the runtime is missing and the installer is beside the exe, asks (native message box, Italian or English) before running it. A "no" or a failed install starts the app as before. Not yet tried on a PC without WebView2 | `src-tauri/src/webview2.rs`, `src-tauri/tauri.offline.conf.json`, `.github/workflows/release-fork.yml` |
 | Italian interface (0.1.4) | Done: every interface string goes through `t()` (`src/lib/i18n.ts`), Italian in `src/lib/i18n.it.ts` (710 strings); `language` setting (system, en, it), system follows the WebView's language; changing it remounts the window. Engine report text (problems, notes, validation details) stays English; job phases and validation check names are translated in the UI | `src/lib/i18n.ts`, `src/lib/i18n.it.ts`, `src-tauri/src/settings.rs` |
 | Fork release workflow (0.1.4) | Done: `release.yml` runs only on the official repository; `release-fork.yml` publishes an unsigned, clearly labelled release from the same tag on a fork | `.github/workflows/release-fork.yml`, `docs/RELEASING.md` |

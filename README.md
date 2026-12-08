@@ -99,6 +99,7 @@ ostpst convert mailbox.ost out.pst --report out-report.json
 ostpst repair broken.pst fixed.pst --salvage
 ostpst export mailbox.ost .\mail --format eml --folder Inbox
 ostpst verify mailbox.pst
+ostpst audit mailbox.pst --report audit.json   # structure only, no mail content
 ```
 
 Add `--json` to any command for machine-readable output.

@@ -148,9 +148,18 @@ pub fn write_allocation_maps(path: &Path) -> Result<String, String> {
     if !pst.is_small_page() || pst.is_ost {
         return Err("allocation maps are only written for a Unicode 512-byte-page PST".into());
     }
-    let eof = pst.actual_len;
-    if eof < AMAP_FIRST + PAGE {
+    if pst.actual_len < AMAP_FIRST + PAGE {
         return Err("the file is too short to hold an allocation map".into());
+    }
+    // Outlook's files end on an AMap section boundary, the tail being free space the
+    // maps describe as free (observed, see docs/OUTLOOK_COMPATIBILITY.md). Do the same.
+    let eof = AMAP_FIRST + (pst.actual_len - AMAP_FIRST).div_ceil(AMAP_EVERY) * AMAP_EVERY;
+    if eof != pst.actual_len {
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(path)
+            .and_then(|f| f.set_len(eof))
+            .map_err(|e| format!("{}: {e}", path.display()))?;
     }
 
     // Everything the file occupies: every block, every B-tree page.
@@ -232,8 +241,18 @@ pub fn write_allocation_maps(path: &Path) -> Result<String, String> {
             .map_err(io)?;
 
         if has_pmap(i as u64) {
-            // One bit per page across this PMap's eight sections; 0 means free.
-            let mut bits = [0u8; MAP_BYTES];
+            // One bit per page across this PMap's eight sections. As Outlook writes it
+            // (observed in a PST Outlook wrote, see docs/OUTLOOK_COMPATIBILITY.md): 0 for
+            // a page that holds a live B-tree page, 1 for everything else, data, map
+            // pages, free space and pages past the end of the file alike.
+            let mut bits = [0xFFu8; MAP_BYTES];
+            let covered = AMAPS_PER_PMAP * AMAP_EVERY;
+            let lo = pages.partition_point(|p| *p < s.at);
+            for p in pages[lo..].iter().take_while(|p| **p < s.at + covered) {
+                let bit = (p - s.at) / PAGE;
+                bits[(bit / 8) as usize] &= !(0x80 >> (bit % 8));
+            }
+            // Whether any page in its range is free, for the FPMap.
             let mut any_free = false;
             for k in 0..AMAPS_PER_PMAP as usize {
                 let Some(sec) = sections.get(i + k) else {
@@ -241,18 +260,10 @@ pub fn write_allocation_maps(path: &Path) -> Result<String, String> {
                 };
                 for p in 0..(AMAP_EVERY / PAGE) {
                     let page = sec.at + p * PAGE;
-                    let bit = k as u64 * (AMAP_EVERY / PAGE) + p;
-                    if page + PAGE > eof || !sec.page_free(page) {
-                        bits[(bit / 8) as usize] |= 0x80 >> (bit % 8);
-                    } else {
+                    if page + PAGE <= eof && sec.page_free(page) {
                         any_free = true;
                     }
                 }
-            }
-            // Pages beyond this PMap's sections do not exist: marked unavailable.
-            let used_bits = AMAPS_PER_PMAP * (AMAP_EVERY / PAGE);
-            for bit in used_bits..(MAP_BYTES as u64 * 8) {
-                bits[(bit / 8) as usize] |= 0x80 >> (bit % 8);
             }
             pmap_full.push(!any_free);
             let at = s.at + PAGE;
