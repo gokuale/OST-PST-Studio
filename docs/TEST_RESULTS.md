@@ -147,6 +147,17 @@ defects below; it is private and is never added to the repository.
 | libpff on the source | libpff fails on the source itself (`unable to retrieve sub message: 25182`), so it cannot judge the output | same |
 | Opened in Outlook | MANUAL, not done | MANUAL, not yet done |
 
+## Structural audit (0.1.6, CI run 48188611119 on Windows)
+
+| Scenario | Result |
+|---|---|
+| Unit tests: repaired PST audits clean (0 errors, map placement as derived, DList valid, file ends on a section boundary, PMap as Outlook writes it); converted OST audits clean; an AMap re-signed to free used blocks is caught; a 4K OST is reported not applicable | PASS |
+| 2.2 GB file (FMap pages from section 128, FPMap at section 8,192), maps written and audited, reopened clean (`--ignored large_file`) | PASS |
+| `ostpst audit` on the converted OST fixture and the repaired PST fixture | PASS, 0 errors, 0 warnings |
+| `ostpst audit` on `dist-list.pst` as fetched (reference) | Recorded: PMap 0 only at live B-tree pages, file ends on a section boundary, `bidNextP` equal to the highest page id, `rgnid` below ids in use, `cRef` = references + 1. See `docs/OUTLOOK_COMPATIBILITY.md` |
+| libpff comparison of both outputs after the PMap and file-length changes | PASS |
+| Audit of a PST Outlook wrote over 125 MB | NOT YET RUN |
+
 ## Engine validation of written files (`validate.rs`, 11 checks)
 
 Both conversions above and the repair: all 11 checks PASS (reopen, format, index
